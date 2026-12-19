@@ -396,13 +396,15 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
          const body=$('.fx'),rect=body.getBoundingClientRect(),stage=$('.stage').getBoundingClientRect()
          const controls=all('.fx .dial,.fx .foot,.choices button')
          skins.add(id)
+         if(!body.classList.contains(pedalDesigns[id])||$('.picker .reference'))problems.push('pedal layout '+id)
+         if(!all('.fx .wheel').every(exposed))problems.push('covered knob '+id)
          if(wall().transform!=='none'||!wall().backgroundImage.includes('walnut.png')||floor().content!=='none'||
             !body.classList.contains(id)||$('.fxname').textContent!==name||
             all('.fx .leadCable').length!==2||!$('.fx .led')||!controls.every(exposed)||
             json(all('.fx .dial').map(d=>d.dataset.key))!==json(keys))problems.push('pedal controls '+id)
          const limit=$('.choices button')?$('.choices').getBoundingClientRect().top:stage.bottom
          if(rect.top<stage.top||rect.bottom>limit||rect.width>stage.width||
-            all('.fx .dial,.foot,.fxname,.delayTime,.transport').some(el=>{
+            all('.fx .dial,.foot,.fxname,.digits,.transport,.meter,.fx .dial label').some(el=>{
              const r=el.getBoundingClientRect()
              return r.left<rect.left||r.right>rect.right||r.top<rect.top||r.bottom>rect.bottom
             }))problems.push('pedal bounds '+id)
@@ -493,13 +495,18 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.deepEqual(await page.evaluate(()=>adjusted),{...beforeEffect,'GuitarProc.FX3Enable':1})
  assert.ok(await page.evaluate(()=>$('.TapeEcho.lit')&&all('.spool').every(el=>getComputedStyle(el).animationPlayState==='running')))
  await shot('TapeEcho')
+ const meterAngle=await page.evaluate(()=>$('.meter').style.getPropertyValue('--angle'))
+ await page.locator('.fx [data-key=Feedback]').focus()
+ await page.keyboard.press(await page.evaluate(()=>group(5).Feedback<.9)?'ArrowUp':'ArrowDown')
+ assert.ok(await page.evaluate(angle=>$('.meter').style.getPropertyValue('--angle')!==angle&&
+   $('.meter').getAttribute('aria-label')==='Feedback '+display('Feedback',group(5).Feedback),meterAngle))
  const speed=await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate)
  const time=page.locator('.fx [data-key=Time]')
  await time.focus()
  await page.keyboard.press(await page.evaluate(()=>group(5).Time<.9)?'ArrowUp':'ArrowDown')
  assert.notEqual(await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate),speed)
  await page.emulateMedia({reducedMotion:'reduce'})
- assert.ok(await page.evaluate(()=>$('.spool').getAnimations().length===0))
+ assert.ok(await page.evaluate(()=>all('.spool,.tapeMarks').every(el=>el.getAnimations().length===0)))
  await page.emulateMedia({reducedMotion:'no-preference'})
  await click('fx1')
  await time.focus();await page.keyboard.down('Shift');await page.keyboard.press('ArrowUp')
@@ -509,7 +516,24 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await shot('DigitalDelay')
  await foot.click()
  assert.ok(await page.evaluate(()=>!enabled(5)&&!$('.fx.lit')&&adjusted['GuitarProc.FX3Enable']===0))
+ await click('page6');await click('fx1')
+ await page.locator('.bankFoot.right').click()
+ assert.ok(await page.evaluate(()=>$('.LargePlate1')&&group(6)['@asset']==='LargePlate1'))
+ await page.locator('.bankFoot.left').click()
+ assert.ok(await page.evaluate(()=>$('.SmallRoom1')&&group(6)['@asset']==='SmallRoom1'))
+ await page.locator('.fx [data-key=Decay]').focus()
+ await page.keyboard.down('Shift');await page.keyboard.press('ArrowDown')
+ assert.ok(await page.evaluate(()=>$('.decayTime').getAttribute('aria-label')==='Decay '+display('Decay',group(6).Decay,true)))
+ await page.keyboard.up('Shift')
+ assert.ok(await page.evaluate(()=>$('.decayTime').getAttribute('aria-label')==='Decay '+display('Decay',group(6).Decay)))
+ const reverbOn=await page.evaluate(()=>enabled(6))
+ await page.locator('.space .switchrow .foot').click()
+ assert.ok(await page.evaluate(on=>enabled(6)!==on&&!!$('.SmallRoom1'),reverbOn))
+ await click('page0')
+ const gateOn=await page.evaluate(()=>enabled(0))
+ await page.locator('.compact .foot').click({position:{x:14,y:14}})
+ assert.notEqual(await page.evaluate(()=>enabled(0)),gateOn)
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, reel motion, delay display, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, tape motion, feedback meter, delay and decay displays, reverb navigation, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
