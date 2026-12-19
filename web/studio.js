@@ -106,16 +106,19 @@ function confirmBox(msg,label,fn){
  continuation=fn
  show(label,'<p>'+msg+'</p><div class="actions">'+button('close','취소','취소')+button('continue',label,label,'primary')+'</div>')
 }
-function loadPreset(p,device=false){
- origin=copy(p);tone=copy(p);undo=[];redo=[];other=null;side=0;live=false
- if(!device)readback=null
+function loadPreset(p){
+ origin=copy(p);tone=copy(p);undo=[];redo=[];other=null;side=0
  render()
 }
 function selectPreset(p){
  modal.close()
- const go=()=>{loadPreset(p);toast('Mac 편집 모드 · LIVE 꺼짐')}
- if(pending())confirmBox('저장하지 않은 A/B 편집 내용을 버리고 다른 프리셋을 열까요?','프리셋 전환',go)
- else go()
+ const go=()=>{
+  if(!live)readback=null
+  loadPreset(p)
+  return send()
+ }
+ if(pending())return confirmBox('저장하지 않은 A/B 편집 내용을 버리고 다른 프리셋을 열까요?','프리셋 전환',go)
+ return go()
 }
 function remember(p){undo.push(p);if(undo.length>100)undo.shift();redo=[]}
 async function run(fn){
@@ -128,18 +131,15 @@ function send(followAmp=false){
  return run(async()=>{
    try{
     const target=fields(tone)
-    // A model selection lets the THR choose the matching cabinet. Full
-    // snapshots (presets, A/B, undo) still specify their own cabinet.
-    const key='GuitarProc.SpkSimType'
-    if(followAmp)delete target[key]
+    // THR changes these together with the amp. Preserve the user's amp
+    // controls, but follow the actual cabinet and gate on direct edits.
+    const linked=[[3,'SpkSimType'],[0,'Thresh'],[0,'Decay']]
+    if(followAmp)for(const [i,k] of linked)delete target[liveKey(i,k)]
     readback=await native('adjust',{target})
     if(followAmp){
-     const selected=readback[key]
-     if(!Number.isInteger(selected)||!cabs[selected])throw Error('앰프의 캐비닛 값을 확인할 수 없습니다. 현재 톤을 다시 읽어 주세요.')
-     if(selected!==cab()){
-      group(3).SpkSimType=selected
-      render()
-     }
+     const actual=fromDevice(readback).data.tone
+     for(const [i,k] of linked)group(i)[k]=actual[groups[i]][k]
+     render()
     }
    }catch(e){
     ready=live=false;readback=null;header();error(e)
@@ -167,8 +167,8 @@ async function read(automatic=false){
   try{
    const raw=await native('read'),p=fromDevice(raw)
    readback=raw;port=ready=true
-   loadPreset(p,true)
-   toast('THR30II · 현재 톤을 읽었습니다. LIVE는 꺼져 있습니다.')
+   loadPreset(p)
+   $('#notice').className=''
   }catch(e){
    ready=false
    if(automatic)error(e)
@@ -179,7 +179,7 @@ async function read(automatic=false){
 const actions={
  close:()=>modal.close(),continue:()=>{modal.close();return continuation()},
  presets:library,
- open:async()=>{modal.close();const text=await native('open');if(text)selectPreset(validate(JSON.parse(text)))},
+ open:async()=>{modal.close();const text=await native('open');if(text)return selectPreset(validate(JSON.parse(text)))},
  export:async()=>{if(await native('export',{name:tone.data.meta.name,data:json(tone,null,2)}))toast('THR Remote 프리셋 파일로 내보냈습니다.')},
  save:()=>{
    show('내 프리셋에 저장','<input maxlength="63" value="'+esc(tone.data.meta.name)+'"><p>이 Mac에 복사본을 저장합니다. 기기의 사용자 메모리는 유지됩니다.</p><div class="actions">'+button('close','취소','취소')+button('store','저장','저장','primary')+'</div>')
@@ -210,15 +210,13 @@ const actions={
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
  usb:()=>show('THR30II Wireless','<p>'+(ready?'앰프와 직접 연결되었습니다.':port?'USB 포트가 감지됐습니다. 현재 톤을 읽으면 연결을 다시 시도합니다.':'THR30II를 USB로 연결하고 전원을 켜세요.')+' Yamaha 앱은 열 필요가 없습니다.</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
  read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()},
- live:()=>{
-   if(live){live=false;header();toast('LIVE 꺼짐 · 현재 기기 소리는 유지됩니다.');return}
-   confirmBox('현재 화면의 <b>'+esc(tone.data.meta.name)+'</b> 톤을 THR30II에 적용합니다. 이후 노브에서 손을 떼거나 모델을 선택하면 소리가 바뀝니다. 볼륨을 먼저 낮춰 주세요. 사용자 메모리에는 저장되지 않습니다.','LIVE 켜기',async()=>{
-    try{
-     if(!readback)await run(async()=>{readback=await native('read');fromDevice(readback)})
-     port=ready=live=true;header();await send()
-     if(live)toast('LIVE · THR30II 반영 확인')
-    }catch(e){ready=live=false;readback=null;header();error(e)}
-   })
+ live:async()=>{
+   $('#notice').className=''
+   if(live){live=false;header();return}
+   try{
+    if(!readback)await run(async()=>{readback=await native('read');fromDevice(readback)})
+    port=ready=live=true;header();await send()
+   }catch(e){ready=live=false;readback=null;header();error(e)}
  }
 }
 function swap(n){
@@ -229,7 +227,7 @@ function step(d){
  const list=local.concat(factory)
  if(!list.length)return
  const i=list.findIndex(p=>json(p)===json(origin))
- selectPreset(list[i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length])
+ return selectPreset(list[i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length])
 }
 function cycle(d){
  if(screen===2)return dispatch('model'+((amp().index&~7)+((amp().index+d+8)%8)))
@@ -245,8 +243,8 @@ async function dispatch(action){
   modal.close()
   switch(type){
    case 'page':screen=n;render();break
-   case 'factory':selectPreset(factory[n]);break
-   case 'local':selectPreset(local[n]);break
+   case 'factory':return await selectPreset(factory[n])
+   case 'local':return await selectPreset(local[n])
    case 'bank':case 'model':await change(()=>group(2)['@asset']=amps[type==='bank'?n*8+amp().index%8:n].id);break
    case 'cab':await change(()=>group(3).SpkSimType=n);break
    case 'fx':await change(()=>chooseFX(n));break

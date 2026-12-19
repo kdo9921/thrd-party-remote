@@ -290,10 +290,14 @@ final class Device {
     }
 
     static func verified(_ result:Tone,for target:Fields)->Bool {
-        // An omitted cabinet is device-selected. Still require a real cabinet
-        // response and verify every explicitly requested field.
+        // Direct amp switches omit the cabinet and noise gate controls.
+        // Require valid readback even when the device chooses these values.
         guard let cab=result.values["GuitarProc.SpkSimType"] as? NSNumber,
-              (0...16).contains(cab.intValue),cab.doubleValue==Double(cab.intValue)
+              (0...16).contains(cab.intValue),cab.doubleValue==Double(cab.intValue),
+              let threshold=result.values["GuitarProc.Thresh"] as? NSNumber,
+              (-96...0).contains(threshold.doubleValue),
+              let decay=result.values["GuitarProc.Decay"] as? NSNumber,
+              (0...1).contains(decay.doubleValue)
               else {return false}
         return target.allSatisfy{result.matches($0.key,$0.value)}
     }
@@ -312,9 +316,10 @@ final class Device {
             // A model switch may reset parameters even when their old values matched.
             let unit=String(key.prefix(while:{$0 != "."}))
             let newModel=key.contains(".") && target[unit].map{!current.matches(unit,$0)} == true
-            // Only a full snapshot includes a cabinet with an amp switch.
-            let explicitCabinet=ampChanged && key=="GuitarProc.SpkSimType"
-            if !newModel && !explicitCabinet && current.matches(key,target[key]!) {return nil}
+            // A preset can request the prior values even though the amp
+            // change will reset them, so send explicit values after the amp.
+            let ampDefault=ampChanged && ["GuitarProc.SpkSimType","GuitarProc.Thresh","GuitarProc.Decay"].contains(key)
+            if !newModel && !ampDefault && current.matches(key,target[key]!) {return nil}
             return try current.command(key,target[key]!)
         }
     }

@@ -23,10 +23,15 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
   window.linked=true
   return {...fields(tone),name:tone.data.meta.name}
  case 'adjust':{
+  window.adjustCount=(window.adjustCount||0)+1
+  if(window.failAdjust)throw Error('test mismatch')
   window.adjusted=arg.target
   const key='GuitarProc.SpkSimType'
   if(Object.hasOwn(arg.target,key))return arg.target
-  return {...arg.target,[key]:arg.target.Amp==='THR10C_Deluxe'?13:7}
+  if('GuitarProc.Thresh' in arg.target||'GuitarProc.Decay' in arg.target)throw Error('Gate defaults overridden')
+  const classic=arg.target.Amp==='THR10_Lead'
+  return {...arg.target,[key]:classic?0:arg.target.Amp==='THR30_Blondie'?3:arg.target.Amp==='THR10C_Deluxe'?13:7,
+    'GuitarProc.Thresh':classic?-38:-33,'GuitarProc.Decay':classic?0.6:0.205}
  }
  default:throw Error(arg.action)
  }
@@ -61,8 +66,24 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('export')
  assert.equal(await page.evaluate(()=>JSON.parse(saved)[0].data.meta.name),'앰프 테스트')
  await click('presets');await click('open');await click('continue')
- await click('live');await click('continue')
- assert.ok(await page.evaluate(()=>live))
+ await click('live')
+ assert.ok(await page.evaluate(()=>live&&!modal.open))
+ const switchPreset=async action=>{
+   const count=await page.evaluate(()=>window.adjustCount)
+   if(!['next','prev'].includes(action))await click('presets')
+   await click(action)
+   assert.ok(await page.evaluate(()=>live&&ready&&!modal.open&&!document.querySelector('#notice').classList.contains('show')))
+   assert.equal(await page.evaluate(()=>window.adjustCount),count+1)
+   assert.deepEqual(await page.evaluate(()=>adjusted),await page.evaluate(()=>fields(tone)))
+ }
+ for(const action of ['next','prev',...(factory.length?['factory0']:[]),'local0','open'])await switchPreset(action)
+ await click('live')
+ const beforeOff=await page.evaluate(()=>window.adjustCount)
+ await click('next')
+ assert.ok(await page.evaluate(()=>!live&&!modal.open))
+ assert.equal(await page.evaluate(()=>window.adjustCount),beforeOff)
+ await click('presets');await click('open')
+ await click('live')
  await click('page2')
  const initialCab=await page.evaluate(()=>cab())
  for(const action of ['right','bank0','bank1','bank2','model0']){
@@ -81,13 +102,26 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    }
  }
  assert.match(await page.locator('[data-act=page3]').innerText(),/American 1×12/)
+ await click('amps');await click('model2')
+ assert.ok(await page.evaluate(()=>live&&amp().id==='THR10_Lead'&&cab()===0&&group(0).Thresh===-38&&group(0).Decay===0.6))
+ await click('bank1')
+ assert.ok(await page.evaluate(()=>live&&amp().id==='THR30_Blondie'&&cab()===3&&group(0).Thresh===-33&&group(0).Decay===0.205))
  await click('export')
- assert.equal(await page.evaluate(()=>JSON.parse(exported).data.tone.THRGroupCab.SpkSimType),13)
+ assert.equal(await page.evaluate(()=>JSON.parse(exported).data.tone.THRGroupGate.Thresh),-33)
+ assert.equal(await page.evaluate(()=>JSON.parse(exported).data.tone.THRGroupCab.SpkSimType),3)
  await click('toggle4')
- assert.equal(await page.evaluate(()=>adjusted['GuitarProc.SpkSimType']),13)
+ assert.equal(await page.evaluate(()=>adjusted['GuitarProc.SpkSimType']),3)
  await click('page3');await click('cab0')
  assert.ok(await page.evaluate(()=>live&&cab()===0&&adjusted['GuitarProc.SpkSimType']===0))
  assert.deepEqual(await page.evaluate(()=>adjusted),await page.evaluate(()=>fields(tone)))
+ const countBeforeCancel=await page.evaluate(()=>window.adjustCount)
+ await click('next');await click('close')
+ assert.ok(await page.evaluate(()=>live))
+ assert.equal(await page.evaluate(()=>window.adjustCount),countBeforeCancel)
+ await click('next');await click('continue')
+ assert.ok(await page.evaluate(()=>live&&ready&&!modal.open))
+ assert.equal(await page.evaluate(()=>window.adjustCount),countBeforeCancel+1)
+ await click('toggle4')
  await page.evaluate(async()=>{window.disconnected=true;await poll()})
  assert.equal(await page.evaluate(()=>live),false)
  assert.equal(await page.evaluate(()=>factory.length),factory.length)
@@ -121,7 +155,11 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.goto('file://'+process.cwd()+'/web/index.html#no-yamaha')
  await page.waitForSelector('.device .found')
  assert.ok(await page.evaluate(()=>!factory.length&&ready&&readback&&!live&&window.reads===1&&!window.adjusted))
+ await click('live')
+ await page.evaluate(()=>{window.failAdjust=true})
+ await click('right')
+ assert.ok(await page.evaluate(()=>!live&&!ready))
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, drag, undo/redo, A/B, models, bypass, save, import/export, mock LIVE, reconnect, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, drag, undo/redo, A/B, models, bypass, save, import/export, mock LIVE preset switching, Lead gate defaults, transmission error, reconnect, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
