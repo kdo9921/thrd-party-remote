@@ -1,0 +1,10 @@
+{
+  "name": "my-thr-remote",
+  "private": true,
+  "scripts": {
+    "test": "./test.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
