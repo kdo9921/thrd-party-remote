@@ -79,10 +79,12 @@ import UniformTypeIdentifiers
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool {true}
 
     func userContentController(_ controller:WKUserContentController, didReceive message:WKScriptMessage, replyHandler reply:@escaping (Any?,String?)->Void) {
-        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.standardizedFileURL == Bundle.main.resourceURL?.appendingPathComponent("web/index.html").standardizedFileURL,
               let args = message.body as? [String:Any], let action = args["action"] as? String else {reply(nil,"요청 오류");return}
         let file = storage.appendingPathComponent("library.json")
         switch action {
+        case "aiStatus","aiLogin","aiSelect","aiWelcome","aiLogout","aiCancel","aiGenerate","aiUsage":
+            chat.handle(action,args,reply)
         case "dirty": dirty = args["value"] as? Bool ?? false; reply(true,nil)
         case "open":
             let panel = NSOpenPanel()
@@ -167,5 +169,6 @@ import UniformTypeIdentifiers
         default: reply(nil,"지원하지 않는 요청입니다.")
         }
     }
+    private let chat = ChatGPT()
     private let device=Device()
 }

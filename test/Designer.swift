@@ -1,0 +1,57 @@
+import Cocoa
+import Security
+import CryptoKit
+
+// No live ChatGPT account, persistent credentials, or amp required.
+@main struct DesignerTests {
+    @MainActor static func main() async throws {
+        let attempt=LoginAttempt()
+        let address="http://127.0.0.1:3000/auth/callback"
+        let ignored=try attempt.callback("/auth/callback?code=bad&state=other",redirect:address,client:"one")
+        precondition(ignored==nil)
+        for params in ["code=x","error=access_denied","client_id=one&code=a&code=b","code=a&client_id=dynamic_agent_client"] {
+            do {
+                _=try attempt.callback("/auth/callback?state=\(attempt.state)&"+params,redirect:address,client:nil)
+                fatalError("invalid grant")
+            }catch is DesignerError {}
+        }
+        let browser=try BrowserLogin()
+        let result=try await browser.start(attempt,host:"test",client:nil,hint:nil){url in
+            let items=URLComponents(url:url,resolvingAgainstBaseURL:false)!.queryItems!
+            let fields=Dictionary(uniqueKeysWithValues:items.map{($0.name,$0.value!)})
+            precondition(fields["client_id"]==LoginAttempt.registration && fields["state"]==attempt.state)
+            precondition(fields["code_challenge"]==Data(SHA256.hash(data:Data(attempt.verifier.utf8))).url64)
+            let redirect=fields["redirect_uri"]!
+            precondition(redirect.hasPrefix("http://127.0.0.1:"))
+            let callback=URL(string:redirect+"?state=\(attempt.state)&code=test&client_id=example")!
+            URLSession.shared.dataTask(with:callback){_,_,_ in }.resume()
+            return true
+        }
+        precondition(result.code=="test" && result.client=="example")
+        // Create a temporary signing identity to exercise the normal OIDC checks.
+        let attrs=[kSecAttrKeyType as String:kSecAttrKeyTypeRSA,kSecAttrKeySizeInBits as String:2048] as [String:Any]
+        let key=SecKeyCreateRandomKey(attrs as CFDictionary,nil)!
+        let pub=SecKeyCopyExternalRepresentation(SecKeyCopyPublicKey(key)!,nil)! as Data
+        let jwks=[["kty":"RSA","kid":"test","n":pub.dropLast(5).suffix(256).url64,"e":"AQAB"]]
+        func sign(_ nonce:String) throws -> String {
+            let header=Data(#"{"alg":"RS256","kid":"test"}"#.utf8).url64
+            let claims:ChatObject=["iss":LoginAttempt.issuer,"sub":"user","aud":"example","nonce":nonce,"exp":Date().timeIntervalSince1970+300]
+            let payload=try JSONSerialization.data(withJSONObject:claims).url64
+            let message=header+"."+payload
+            let signature=SecKeyCreateSignature(key,.rsaSignatureMessagePKCS1v15SHA256,Data(message.utf8) as CFData,nil)! as Data
+            return message+"."+signature.url64
+        }
+        let token=try sign(attempt.nonce)
+        let identity=try attempt.verify(token,client:"example",jwks:jwks)
+        precondition(identity.0=="user")
+        for (value,client) in [(token,"other"),(try sign("other"),"example"),(token+"X","example")] {
+            do {_=try attempt.verify(value,client:client,jwks:jwks);fatalError("invalid identity")}catch is DesignerError {}
+        }
+        var stream=ToneStream()
+        let incomplete=try stream.receive(#"data: {"type":"response.output_text.delta","delta":"test"}"#)
+        let complete=try stream.receive(#"data: {"type":"response.completed"}"#)
+        precondition(incomplete==nil && complete=="test")
+        do {_=try stream.receive(#"data: {"type":"response.failed"}"#);fatalError("partial stream")}catch is DesignerError {}
+        print("PASS ChatGPT loopback, PKCE, ID token validation, SSE completion and failures")
+    }
+}

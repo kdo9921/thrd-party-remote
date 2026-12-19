@@ -40,7 +40,8 @@ function header(){
  ${memoryBar()}
  <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>
  ${ib('undo','실행 취소','Undo2','',!undo.length)}${ib('redo','다시 실행','Redo2','',!redo.length)}<em></em>
- <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div></div>
+ <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div>
+ ${button('designer','AI Tone Designer',svg('<path d="M9 4Q9 12 1 13Q9 14 9 22Q10 14 18 13Q10 12 9 4ZM18 1v8m-4-4h8"/>',17)+'<span>AI</span>','designer-open')}</div>
  <div class="device">${connection()}</div>`
 }
 function footer(){

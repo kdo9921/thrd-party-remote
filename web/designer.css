@@ -1,0 +1,43 @@
+.designer-open{flex:none;margin-left:clamp(5px,.6vw,10px);padding:0 9px;height:30px;border:1px solid #ffad6155;background:#ffad6110;color:var(--orange);gap:4px;font-size:12px;font-weight:700}
+@media(max-width:1230px){.designer-open span{display:none}.designer-open{padding:0 5px}}
+dialog.designer{width:min(770px,94vw);max-height:94vh;padding:22px 26px 24px;background:linear-gradient(135deg,#2b2c30,#1b1c20 58%);box-shadow:0 24px 92px #000c}
+.designer h2{font-size:21px;letter-spacing:-.5px;margin:0}
+.designer .ai-account,.ai-bottom,.ai-welcome{display:flex;gap:12px;align-items:center}
+.ai-account{font-size:12px;color:#d8d8d9;border-bottom:1px solid var(--line);padding-bottom:9px;margin:3px 0 20px}
+.ai-account select{background:#19191b;color:#e3e3e3;max-width:258px;border-radius:5px;font:inherit;padding:5px 8px;border:1px solid var(--line)}
+.ai-account .ai-link:first-of-type{margin-left:auto}
+.ai-plan{color:#9cd7b7}
+.ai-link{font-size:12px;color:#babac0;padding:0 4px;height:28px}
+.ai-columns{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ai-columns section{min-width:0}
+.designer label{display:block;color:#eeece8;font-size:13px;font-weight:600}
+.designer textarea,.designer input{display:block;font:14px/1.55 -apple-system,sans-serif;border-radius:8px;border:1px solid var(--line);background:#121315;color:#f2f0ed;padding:10px 12px;width:100%;resize:none;margin-top:8px;user-select:text;-webkit-user-select:text}
+.designer textarea{height:clamp(86px,13vh,132px)}
+.designer textarea:focus,.designer input:focus{outline:1px solid #ffad6199;outline-offset:0}
+.designer input{font-size:13px;padding:8px 10px}
+.ai-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.ai-examples,.ai-effects{display:flex;flex-wrap:wrap;gap:6px}
+.ai-examples button,.ai-effects span{height:auto;line-height:1.4;font-size:11px;padding:5px 9px;border-radius:20px;border:1px solid #ffffff1f;color:#c6c7c9}
+.ai-effects span{font-weight:600;color:#edc899;border:0;background:#e2b27814}
+.ai-effects,.ai-last{font-size:12px;color:#aaa;line-height:1.55}
+.ai-last{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ai-preview{background:linear-gradient(140deg,#31291f88,transparent 85%),#141416;border-radius:12px;padding:18px;border:1px solid #ffffff15;box-shadow:0 2px 7px #0003;overflow-wrap:anywhere}
+.ai-kicker{letter-spacing:1.9px;font:700 10px -apple-system,sans-serif;color:var(--orange);margin-bottom:9px}
+.ai-preview strong{display:block;font-size:21px;letter-spacing:-.5px;line-height:1.2}
+.ai-rig{font-size:12px;color:#c9c6c2;margin-top:6px}
+.ai-eq{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin:20px 0;color:#bcbab6;font-size:11px}
+.ai-eq b{display:block;font:600 16px/1.8 ui-monospace,monospace;color:#f4ecdf}
+.ai-eq i{display:block;width:100%;box-shadow:none;height:4px;border-radius:3px;background:linear-gradient(90deg,#ed9148,var(--orange) var(--level),#ffffff18 var(--level))}
+.designer p{font-size:13px;line-height:1.65;margin:12px 2px 0}
+.ai-reason{max-height:118px;overflow:auto;user-select:text;-webkit-user-select:text}
+.ai-message:not(:empty),.ai-welcome{margin:12px 0;padding:11px 14px;color:#ffc497;font-size:13px;line-height:1.6;background:#efa05510;border-radius:9px}
+.ai-welcome button{padding:0 12px;flex:none}
+.ai-bottom{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.ai-bottom small{margin-right:auto;line-height:1.5;color:#b9b8b7}
+.ai-bottom button{height:38px;padding:0 15px;flex:none;font-size:13px;background-color:#ffffff0d}
+.ai-bottom .primary{background:var(--orange)}
+.ai-bottom .ai-login,.ai-bottom .ai-login:hover:not(:disabled){color:#151515;background:#fff;font-size:14px;font-weight:600;border-radius:22px;padding-inline:20px}
+.ai-wait{display:flex;gap:9px;align-items:center;color:var(--orange);white-space:nowrap}
+.ai-wait:before{content:'';height:14px;width:14px;border:2px solid #ffad6150;border-top-color:var(--orange);border-radius:50%;animation:designing 1s linear infinite}
+@keyframes designing{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ai-wait:before{animation:none}}

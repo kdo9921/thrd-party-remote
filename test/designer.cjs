@@ -1,0 +1,114 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch()
+ try{
+  const page=await browser.newPage({viewport:{width:960,height:618}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e))
+  page.setDefaultTimeout(3500)
+  await page.addInitScript(()=>{
+   window.writes=[]
+   window.profile={accounts:[],current:-1,enabled:false}
+   window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
+    switch(arg.action){
+     case 'init':return {factory:[],local:'[]'}
+     case 'status':return 'ready'
+     case 'read':return {...fields(starter()),name:'Secret name'}
+     case 'adjust':writes.push(arg.target);return arg.target
+     case 'memories':return []
+     case 'dirty':case 'aiCancel':return true
+     case 'aiStatus':return profile
+     case 'aiLogin':return window.profile={accounts:['Test · 1'],current:0,enabled:true,welcome:true}
+     case 'aiWelcome':profile.welcome=false;return profile
+     case 'aiLogout':profile.current=-1;profile.enabled=false;return profile
+     case 'aiGenerate':
+      window.request=JSON.parse(arg.input)
+      if(window.hold)await new Promise(r=>window.finish=r)
+      return JSON.stringify(window.result)
+     default:throw Error('Unexpected '+arg.action)
+    }
+   }}}}
+  })
+  await page.goto(pathToFileURL(process.cwd()+'/web/index.html').href)
+  const click=a=>page.click('[data-act="'+a+'"]')
+  const send=async (prompt,result)=>{
+   await page.evaluate(r=>window.result=r,result)
+   await page.fill('#ai-prompt',prompt)
+   await click('aiGenerate')
+  }
+  const sample={name:'Midnight Blue',reason:'잔향을 더하고 선명한 고음을 살렸어요.',changes:{
+   amp:{model:'Boutique Clean',Gain:4.2,Master:4.1},cabinet:'American 2×12',
+   delay:{model:'Digital Delay',enabled:true,Time:2,Feedback:1,Bass:4,Treble:5,Mix:2}}}
+  await page.waitForSelector('.device .found')
+  for(const width of [1440,1331,1231,1111,1011,960]){
+   await page.setViewportSize({width,height:618})
+   assert.ok(await page.evaluate(()=>{
+    const ai=document.querySelector('.designer-open'),box=ai.getBoundingClientRect()
+    const compare=document.querySelector('.compare'),device=document.querySelector('.device').getBoundingClientRect()
+    return compare.nextElementSibling===ai&&compare.getBoundingClientRect().right<box.left&&
+     box.right<device.left&&device.right<=innerWidth&&
+     ai.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))
+   }),'AI button position at '+width)
+   if(width===1440||width===960)await page.locator('header').screenshot({path:'build/ai-header-'+width+'.png'})
+  }
+  const original=await page.evaluate(()=>json(tone))
+  await click('designer')
+  await page.waitForSelector('[data-act=aiLogin]')
+  await page.screenshot({path:'build/ai-start.png'})
+  await click('aiExample0');await click('aiLogin');await click('aiWelcome')
+  await page.fill('#ai-guitar','Strat')
+  await page.fill('#ai-pickup','Neck')
+  await send('블루스',sample)
+  await page.waitForSelector('[data-act=aiApply]')
+  assert.equal(await page.locator('[data-act=aiApply]').innerText(),'적용')
+  await page.screenshot({path:'build/ai-suggestion.png'})
+  assert.ok(await page.evaluate(()=>request.guitar==='Strat'&&request.pickup==='Neck'&&!json(request).includes('Secret name')&&
+    !writes.length&&modal.scrollWidth===modal.clientWidth&&modal.scrollHeight===modal.clientHeight))
+  await click('aiApply')
+  assert.ok(await page.evaluate(()=>side===0&&other===null&&writes.length===1&&writes[0].Amp==='THR10C_BJunior2'&&
+   writes[0]['GuitarProc.SpkSimType']===7&&writes[0]['Amp.Drive']===.42&&writes[0].FX3==='L6DigitalDelay'))
+  await click('designer')
+  await send('고음만 줄여줘',{...sample,changes:{amp:{Treble:2.1}}})
+  await page.waitForSelector('[data-act=aiApply]')
+  assert.ok(await page.evaluate(()=>request.base.amp.Gain===4.2&&request.previousRequest==='블루스'))
+  await click('aiApply')
+  assert.ok(await page.evaluate(()=>side===0&&other===null&&writes.length===2&&writes[1]['Amp.Treble']===.21))
+  const refined=await page.evaluate(()=>json(tone))
+  await click('undo')
+  assert.ok(await page.evaluate(()=>side===0&&writes.length===3&&writes[2]['Amp.Treble']===.5))
+  await click('undo')
+  assert.equal(await page.evaluate(()=>json(tone)),original)
+  await click('redo');await click('redo')
+  assert.equal(await page.evaluate(()=>json(tone)),refined)
+  await click('B')
+  assert.equal(await page.evaluate(()=>json(tone)),original)
+  await click('designer')
+  for(const changes of [{amp:{Gain:11}},{amp:{model:'Unknown'}},{cabinet:-1},{reverb:{enabled:1}},{assign:1},{amp:{Master:'1'}}]){
+   await send('test',{...sample,changes})
+   await page.waitForSelector('.ai-message:not(:empty)')
+   assert.equal(await page.locator('[data-act=aiApply]').count(),0)
+  }
+  await send('다른 톤',sample)
+  const before=await page.evaluate(()=>writes.length)
+  await click('aiApply')
+  assert.ok(await page.evaluate(n=>!modal.open&&side===1&&writes.length===n+1&&writes.at(-1)['Amp.Drive']===.42,before))
+  assert.equal(await page.evaluate(()=>json(other)),refined)
+  await click('undo')
+  assert.equal(await page.evaluate(()=>json(tone)),original)
+  await click('A')
+  assert.equal(await page.evaluate(()=>json(tone)),refined)
+  const after=await page.evaluate(()=>writes.length)
+  await click('designer')
+  await page.evaluate(()=>window.hold=true)
+  await send('cancel',sample)
+  await page.waitForFunction(()=>!!window.finish)
+  await click('aiCancel')
+  await page.evaluate(()=>finish())
+  await click('aiLogout')
+  assert.ok(await page.evaluate(n=>writes.length===n&&!profile.enabled,after))
+  assert.deepEqual(errors,[])
+  console.log('PASS Designer login UI, privacy, preview, follow-up, validated tone, in-place A/B edits, undo/redo, cancellation, logout')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
