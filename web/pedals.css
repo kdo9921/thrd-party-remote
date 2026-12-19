@@ -85,7 +85,7 @@
 .plug b{inset:-2% 18% -2% 54%;border-radius:.4cqh;border-inline:.42cqh solid #171616}
 .plug:after{right:0;width:16%;height:144%;top:-22%;border-radius:.4cqh;box-shadow:inset -.8cqh 0 .8cqh #000c}
 
-/* Compact castings. The chorus needs space for a fifth independent control. */
+/* Compact castings. */
 .compact{
  --ratio:.68;--edge:2cqh;--title:52%;--letter:8cqh;--row:20%;--size:18.5cqh;
  --switch:79%;--jack:38%;--paint:#e3e4e0;--ink:#303238;--panelInk:#fff;
@@ -124,8 +124,6 @@
 .thumb{position:absolute;left:44%;bottom:-4%;height:6%;width:12%;background:repeating-linear-gradient(90deg,#121214 0 .5cqh,#272728 .6cqh .9cqh);border-radius:.6cqh;box-shadow:inset 0 0 1cqh black,0 .7cqh 1cqh #0007}
 .noiseGate{--size:20cqh;--row:19.8%;--ink:#383a3b}
 .noiseGate .fxname{font-size:7.9cqh}
-.StereoSquareChorus{--ratio:.92;--paint:#72b6d9;--ink:#163b4a;--size:15.6cqh;--panel:linear-gradient(130deg,#253740,#101c26);--cap:linear-gradient(120deg,#e0f3fc,#abbfc5)}
-.StereoSquareChorus .dial label{font-size:clamp(8.5px,2.35cqh,15px)}
 .BiasTremolo{--paint:#006a61;--ink:#ffe29a;--panel:linear-gradient(120deg,#124a46,#072c2e);--panelInk:var(--ink);--cap:conic-gradient(#866632,#f2d29b,#c39956,#ffe5b9,#886c3a)}
 .BiasTremolo .knobs{width:88%;top:17%;justify-content:space-between}
 .BiasTremolo .dial{flex-direction:column;--size:19.5cqh}
@@ -157,62 +155,62 @@
 .Phaser .fxname{font-size:9.5cqh;top:89%}
 .Phaser .ports{top:57%}
 
-/* Dark green rack with a transparent tape chamber and a feedback meter. */
-.echo{--ratio:2.03;--edge:4cqh;--paint:#211f20;--ink:#fbf6df;--jack:76%;--row:69%;--size:19cqh;--switch:84%}
-.echo .enclosure{background-image:linear-gradient(112deg,#fff1,transparent 45%,#0001),var(--leather),linear-gradient(#292624,#141111)}
-.echo .enclosure:before{inset:38% 4% 6%;background:linear-gradient(110deg,#182721,#152e25 62%,#101d18);border:.5cqh solid #25211d;box-shadow:inset 0 0 0 .36cqh #b29c67,inset 0 0 0 2.3cqh #08100d,0 -1cqh 1cqh #000}
-.echo .enclosure:after{inset:50% 6% 10% 28%;border:.33cqh solid #ccb78980;border-radius:1cqh;background:linear-gradient(90deg,#99905240 31.5%,transparent 31.5%)}
-.transport{position:absolute;inset:6% 5% 64%;border-radius:2cqh;overflow:hidden;border:1.3cqh solid #161718;background:linear-gradient(112deg,#c0bcb1,#777773 70%,#928e83);box-shadow:0 .4cqh .25cqh #b8b3a944,inset 0 1cqh 2cqh #000c}
-.transport svg,.meter svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
-.ribbon{stroke:url(#oxide);stroke-width:7;filter:drop-shadow(0 3px 2px #241206aa)}
-.tapeMarks{stroke:#cb9565;stroke-width:2;stroke-dasharray:8 24;animation:passTape .7s linear infinite paused}
-@keyframes passTape{to{stroke-dashoffset:-32}}
-.spool{position:absolute;top:31%;left:4%;width:13cqh;height:13cqh;border-radius:50%;background:radial-gradient(#292623 10%,#bebcb2 11% 20%,#423e3b 21% 29%,#9e988c 30%,#dbd6cc 49%,#1e1e1a 50%);box-shadow:0 0 1cqh #000;animation:turnRoller 2s linear infinite paused}
-.spool:last-child{left:auto;right:2%}
-.spool b{position:absolute;inset:6%;background:repeating-conic-gradient(#000a 0 8deg,transparent 9deg 60deg);border-radius:50%;mask:radial-gradient(transparent 32%,#000 33% 47%,transparent 48%)}
-.echo.lit :is(.spool,.tapeMarks){animation-play-state:running}
-@keyframes turnRoller{to{transform:rotate(360deg)}}
-.heads{position:absolute;display:flex;justify-content:space-evenly;inset:63% 31% 11%;background:#2b2925;border-radius:1cqh;box-shadow:0 .3cqh .5cqh #0008}
-.heads b{width:16%;height:94%;background:radial-gradient(circle,#332e29 10%,transparent 14%),linear-gradient(90deg,#656361,#dbd7c6 39%,#80817a);border:.55cqh solid #211f1e;border-radius:1cqh}
-.transport:after{content:'';position:absolute;inset:0;background:linear-gradient(113deg,#fff2,transparent 29% 43%,#ffffff17 43% 55%,transparent 55% 57%,#fff1 57% 58%,transparent 58%)}
-.echoStrip{position:absolute;inset:38% 4.2% auto;background:linear-gradient(#878b89,#c3c5b9 30%,#9a9d93);height:9%;color:#343c38;font:800 2.6cqh/9cqh Helvetica,sans-serif;text-align:right;padding-right:4cqh;letter-spacing:.13em}
-.echo .fxname{color:#16241e;left:8%;top:42.5%;transform:translateY(-50%) scaleX(1.25);transform-origin:left;font-size:5.2cqh;letter-spacing:.055em;text-shadow:none}
-.echo .knobs{inset:50% 7% 10% 28%;width:auto;transform:none;display:grid;grid-template-columns:32% 34% 34%;grid-template-rows:50% 50%;grid-auto-flow:column}
-.echo .dial:first-child{grid-row:1/3;--size:33cqh}
-.echo .dial:not(:first-child){--size:16cqh;flex-direction:row;gap:1.3cqh;justify-content:flex-start;padding-left:2cqh}
-.echo .dial label{font-size:clamp(9px,2.95cqh,16px);letter-spacing:-.015em}
-.echo .dial:first-child label{font-size:3cqh}
-.echo .wheel{width:78%;background:repeating-conic-gradient(#101111 0 20deg,#dcdedb 21deg 24deg,#323331 25deg 40deg)}
-.echo .cap{inset:13%;--cap:var(--chrome);border:.5cqh solid #3a4140}
-.echo .wheel i:before{background:white;box-shadow:0 0 .33cqh .2cqh #0a0b0b}
-.meter{position:absolute;inset:51% 74.5% 28% 8%;border:.9cqh solid #171817;border-radius:.7cqh;background:linear-gradient(#181815,#353331 50%,#130c0a);box-shadow:0 0 0 .35cqh #888780,inset 0 1cqh 1cqh #0008}
-.meter text{fill:#fff6df;font:700 17px Helvetica,sans-serif}
-.needle{transform-origin:80px 120px;transform:rotate(var(--angle));transition:transform .2s cubic-bezier(.22,1.45,.46,.96)}
-.echo .switchrow{left:15%;top:82%}
-.echo .foot{width:17cqh;height:17cqh}
+/* Five independent THR knobs. Stagger the legends to keep the same casting
+   width and the same jack and footpad positions as the other compact units. */
+.compact:is(.TapeEcho,.L6DigitalDelay){--row:19.9%;--size:11.7cqh;--letter:7.4cqh;--title:51.5%;--panelInk:#f9f9f4}
+.compact:is(.TapeEcho,.L6DigitalDelay) .dial{flex:1;height:22cqh;justify-content:center}
+.compact:is(.TapeEcho,.L6DigitalDelay) label{position:absolute;top:.52cqh;font-size:clamp(9px,2.9cqh,17px);letter-spacing:-.04em;line-height:1.15}
+.compact:is(.TapeEcho,.L6DigitalDelay) .dial:nth-child(even) label{top:auto;bottom:-.4cqh}
+.compact:is(.TapeEcho,.L6DigitalDelay) .wheel{width:84%;box-shadow:0 0 0 .27cqh #101113,0 .84cqh #101113,.45cqh 1.1cqh .92cqh #000c}
+.compact:is(.TapeEcho,.L6DigitalDelay) .ports{top:39%;font-size:3cqh}
+.TapeEcho{
+ --paint:#232528;--ink:#edf3f3;--panelInk:#edf3ef;--pointer:#f5f6ef;
+ --panel:linear-gradient(#d6dada 0 19%,#a1acaa 20%,#284a33 20%,#1b3522 94%,#85948c 94%,#d1d6d4);
+ --cap:conic-gradient(#181920,#38393d,#141518,#303134,#17181b)
+}
+.TapeEcho .panel{color:#202a2b}
+.TapeEcho .cap{inset:9%}
+.TapeEcho .fxname{letter-spacing:-.05em;transform:translate(-50%,-50%) scaleX(1.14)}
+.L6DigitalDelay{
+ --paint:#e6e2d7;--ink:#102d7b;--panel:linear-gradient(110deg,#2b2927,#131415);
+ --cap:linear-gradient(112deg,#49d6ff,#0ea7df 80%);--pointer:#0b1824
+}
+.L6DigitalDelay .fxname{font-size:7.45cqh;letter-spacing:-.06em;transform:translate(-50%,-50%) scaleX(1.04)}
+.L6DigitalDelay .digits{
+ position:absolute;top:36%;left:50%;transform:translateX(-50%);width:34%;height:8.9%;padding:1.25cqh 1.7cqh;gap:.53cqh;
+ background:linear-gradient(#080f18,#152239);color:#89eaff;border-radius:.74cqh;
+ box-shadow:inset 0 .45cqh .66cqh #010408,0 .29cqh #fff,0 0 0 .4cqh #353839
+}
+.L6DigitalDelay .delayTime svg{filter:drop-shadow(0 0 .48cqh #42c8ff65)}
+.L6DigitalDelay .delayTime b{width:.88cqh}
 
-/* The green cast delay and three brushed reverbs retain the THR 0–10 scale. */
+/* Pair the two timing controls above the three main controls. */
+.StereoSquareChorus{
+ --ratio:.64;--paint:#0bb6de;--ink:#041522;--row:24%;--jack:49%;--switch:72%;--size:15.1cqh;--lamp:#65dfff
+}
+.StereoSquareChorus .enclosure{
+ background-image:linear-gradient(115deg,#fff3,transparent 44%,#0001),var(--grain),linear-gradient(95deg,#07a3cf,#31d2f0 27%,#11bbe2 68%,#029dc5);
+ background-blend-mode:normal,overlay,normal
+}
+.StereoSquareChorus .knobs{display:grid;grid-template-columns:repeat(6,1fr);gap:1.6cqh 0}
+.StereoSquareChorus .dial{grid-row:2;grid-column:span 2}
+.StereoSquareChorus [data-key="Pre"]{grid-area:1/2/2/4}
+.StereoSquareChorus [data-key="Feedback"]{grid-area:1/4/2/6}
+.StereoSquareChorus [data-key="@wetDry"]{grid-area:2/1/3/3}
+.StereoSquareChorus .dial label{font-size:clamp(9px,2.78cqh,16px);white-space:nowrap;letter-spacing:-.04em}
+.StereoSquareChorus .cap{inset:4% 5% 10%;--cap:linear-gradient(135deg,#46494c,#101114 85%)}
+.StereoSquareChorus .wheel i:before{height:46%;width:8%;left:46%;border-radius:.5cqh}
+.StereoSquareChorus .ports{top:51%;font-size:2.55cqh}
+.StereoSquareChorus .led{top:-17cqh;width:4.65cqh}
+.StereoSquareChorus .foot{width:18cqh;height:18cqh}
+.StereoSquareChorus .fxname{top:89%;font-size:8.3cqh;font-weight:500;letter-spacing:-.06em;transform:translate(-50%,-50%) scaleX(1.28)}
+.StereoSquareChorus .waveStamp{position:absolute;width:41%;height:8.7%;top:54%;left:29.5%;border:.85cqh solid;border-radius:2cqh;padding:1cqh 2cqh}
+
+
+/* Shared numerical displays. */
 .digits{position:absolute;display:flex;justify-content:flex-end;align-items:flex-end;gap:1cqh;color:#b5fc5b;background:linear-gradient(160deg,#273326,#10160e 60%);border-radius:1.1cqh;box-shadow:inset 0 1cqh 1.6cqh #070908,0 .4cqh #fff8,0 0 0 .52cqh #191e17}
 .digits svg{height:100%;filter:drop-shadow(0 0 .85cqh #a5ff3659)}
 .digits b{width:1.65cqh;aspect-ratio:1;background:currentColor;box-shadow:0 0 .6cqh currentColor}
-.digital{--ratio:1.99;--paint:#009651;--ink:#0b1815;--edge:3.8cqh;--jack:47%;--row:47%;--size:26cqh;--switch:80%;--lamp:#77ff38}
-.digital .enclosure{background-image:linear-gradient(107deg,#fff2,transparent 41%,#0002),var(--grain),linear-gradient(#008348,#08a45e 22%,#75d8a8 23%,#044622 26%,#05190a 30% 65%,#75e9ae 66%,#078d52 67%,#07a95d 93%,#086134 96%,#03371b);border-radius:var(--edge) var(--edge) 18% 18%/4% 4% 7% 7%}
-.channelStrip{position:absolute;inset:29% 2.5% 35%;border-radius:5cqh;background:linear-gradient(135deg,#161a17,#0d100f);box-shadow:inset .2cqh .8cqh 1.6cqh #000,0 .32cqh .38cqh #ffffff58}
-.digital .fxname{top:13%;left:94%;transform:translate(-100%,-50%) scaleX(.86);transform-origin:right;font-size:8.4cqh;text-shadow:0 .2cqh #fff3}
-.digital .knobs{left:62%;width:71%;color:#dedccb}
-.digital .dial label{font-size:clamp(9px,3cqh,18px);letter-spacing:.005em}
-.digital .wheel{background:#070d0a;box-shadow:0 0 0 .5cqh #078d49,0 1cqh 1cqh #000}
-.digital .cap{--cap:linear-gradient(125deg,#343432,#0a0b0a 67%)}
-.digital .wheel i:before{height:49%;width:3.5%}
-.delayTime{top:37%;left:5.4%;height:19%;width:20%;padding:3cqh 2cqh}
-.digital .foot{width:21cqh;height:21cqh}
-.digital .foot:before{inset:13%;background:#171a19;box-shadow:0 .6cqh .7cqh #0009,inset 0 .7cqh .8cqh #000a}
-.digital .foot b{clip-path:none;inset:23%}
-.digital .foot b:after{inset:1%;background:linear-gradient(#e1dfde,#8e9190)}
-.digital .led{pointer-events:none;inset:10%;width:80%;background:#393d37;box-shadow:none}
-.digital.lit .led{background:#82ff28;box-shadow:0 0 2.3cqh #72ff10}
-.digital .switchrow:after{content:'BYPASS';position:absolute;top:98%;font:900 3cqh/1 Helvetica,sans-serif}
-
 .space{
  --ratio:1.44;--edge:1.7cqh;--ink:#172529;--title:55%;--letter:10.6cqh;--row:26%;--size:19.5cqh;--switch:80%;--lamp:#acf955;--jack:25%;
  --finish:repeating-linear-gradient(90deg,#fff1 0 1px,#00000009 1px 2px),linear-gradient(#0003,#ffffff90 1%,#fff1 4%,transparent 19%,#0002 94%,#fff5 98%,#0005)
@@ -236,4 +234,4 @@
 .space .left:after{content:'◂  PREV'}.space .right:after{content:'NEXT  ▸'}
 .space .switchrow:after{content:'BYPASS';bottom:-18%}
 .bankLine{pointer-events:none;position:absolute;top:80%;left:15%;width:70%;height:.3cqh;background:currentColor;opacity:.55}
-@media(prefers-reduced-motion:reduce){.spool,.tapeMarks{animation:none}.needle,.foot b:after{transition:none}}
+@media(prefers-reduced-motion:reduce){.foot b:after{transition:none}}

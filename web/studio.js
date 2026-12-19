@@ -542,7 +542,7 @@ function updateReadout(d,fine){
  const k=d.dataset.key,text=display(k,group(screen)[k],fine)
  d.setAttribute('aria-valuetext',text)
  d.querySelector('output').textContent=text
- if(screen===5&&(k==='Time'||k==='Feedback'))updateDelay(fine)
+ if(screen===5&&k==='Time')updateDelay(fine)
  if(screen===6&&k==='Decay')updateReverb(fine)
 }
 function setKnob(d,value,fine=false){

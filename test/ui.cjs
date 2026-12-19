@@ -402,9 +402,17 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
             !body.classList.contains(id)||$('.fxname').textContent!==name||
             all('.fx .leadCable').length!==2||!$('.fx .led')||!controls.every(exposed)||
             json(all('.fx .dial').map(d=>d.dataset.key))!==json(keys))problems.push('pedal controls '+id)
+         if(['StereoSquareChorus','TapeEcho','L6DigitalDelay'].includes(id)){
+           const dials=all('.fx .dial'),wheels=all('.fx .wheel').map(el=>el.getBoundingClientRect())
+           if(rect.width/rect.height>.7||wheels.length!==5||wheels.some(r=>r.width<28))problems.push('compact size '+id)
+           const rows=new Set(wheels.map(r=>Math.round(r.y)))
+           if(rows.size!==(id==='StereoSquareChorus'?2:1))problems.push('control rows '+id)
+           const boxes=dials.map(d=>d.querySelector('label').getBoundingClientRect()).concat(wheels)
+           if(boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)))problems.push('control overlap '+id)
+         }
          const limit=$('.choices button')?$('.choices').getBoundingClientRect().top:stage.bottom
          if(rect.top<stage.top||rect.bottom>limit||rect.width>stage.width||
-            all('.fx .dial,.foot,.fxname,.digits,.transport,.meter,.fx .dial label').some(el=>{
+            all('.fx .dial,.foot,.fxname,.digits,.waveStamp,.fx .dial label').some(el=>{
              const r=el.getBoundingClientRect()
              return r.left<rect.left||r.right>rect.right||r.top<rect.top||r.bottom>rect.bottom
             }))problems.push('pedal bounds '+id)
@@ -489,26 +497,20 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('fx0')
  const foot=page.locator('.fx .foot')
  if(await foot.getAttribute('aria-pressed')==='true')await foot.click()
- assert.ok(await page.evaluate(()=>all('.spool').length===2&&all('.spool').every(el=>getComputedStyle(el).animationPlayState==='paused')))
+ assert.ok(await page.evaluate(()=>$('.TapeEcho.compact')&&!$('.delayTime')&&!$('.TapeEcho.lit')))
  const beforeEffect=await page.evaluate(()=>fields(tone))
  await foot.click()
  assert.deepEqual(await page.evaluate(()=>adjusted),{...beforeEffect,'GuitarProc.FX3Enable':1})
- assert.ok(await page.evaluate(()=>$('.TapeEcho.lit')&&all('.spool').every(el=>getComputedStyle(el).animationPlayState==='running')))
+ assert.ok(await page.evaluate(()=>!!$('.TapeEcho.lit')))
  await shot('TapeEcho')
- const meterAngle=await page.evaluate(()=>$('.meter').style.getPropertyValue('--angle'))
- await page.locator('.fx [data-key=Feedback]').focus()
- await page.keyboard.press(await page.evaluate(()=>group(5).Feedback<.9)?'ArrowUp':'ArrowDown')
- assert.ok(await page.evaluate(angle=>$('.meter').style.getPropertyValue('--angle')!==angle&&
-   $('.meter').getAttribute('aria-label')==='Feedback '+display('Feedback',group(5).Feedback),meterAngle))
- const speed=await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate)
- const time=page.locator('.fx [data-key=Time]')
- await time.focus()
- await page.keyboard.press(await page.evaluate(()=>group(5).Time<.9)?'ArrowUp':'ArrowDown')
- assert.notEqual(await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate),speed)
- await page.emulateMedia({reducedMotion:'reduce'})
- assert.ok(await page.evaluate(()=>all('.spool,.tapeMarks').every(el=>el.getAnimations().length===0)))
- await page.emulateMedia({reducedMotion:'no-preference'})
+ for(const key of ['Feedback','Time']){
+  const value=await page.evaluate(k=>group(5)[k],key)
+  await page.locator('.fx [data-key='+key+']').focus()
+  await page.keyboard.press(value<.9?'ArrowUp':'ArrowDown')
+  assert.ok(await page.evaluate(([k,v])=>group(5)[k]!==v&&adjusted['FX3.'+k]===group(5)[k],[key,value]))
+ }
  await click('fx1')
+ const time=page.locator('.fx [data-key=Time]')
  await time.focus();await page.keyboard.down('Shift');await page.keyboard.press('ArrowUp')
  assert.ok(await page.evaluate(()=>$('.delayTime').getAttribute('aria-label')==='Time '+display('Time',adjusted['FX3.Time'],true)))
  await page.keyboard.up('Shift')
@@ -534,6 +536,6 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.locator('.compact .foot').click({position:{x:14,y:14}})
  assert.notEqual(await page.evaluate(()=>enabled(0)),gateOn)
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, tape motion, feedback meter, delay and decay displays, reverb navigation, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, compact five-knob layouts, tape controls, delay and decay displays, reverb navigation, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
