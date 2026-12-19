@@ -12,7 +12,7 @@ const amps=[
  ['THR10_Flat','Neutral response','Flat','silver','neutral'],
  ['THR10C_BJunior2','Fender Blues Jr · Mod','Junior','tweed','junior'],
  ['THR10C_Mini','Dr. Z Mini Z · Mod','Mini','red','mini'],
- ['THR30_Blondie','Marshall 1987X · 50 W Mod','Blondie','cream','blondie'],
+ ['THR30_Blondie','Marshall 1987X · 50 W Mod','Blondie','gold','blondie'],
  ['THR30_FLead','German high gain','Feuer','steel','feuer'],
  ['THR10X_South','KRANK Krankenstein · Mod','South','metal','south'],
  ['THR10_Bass_Mesa','Mesa/Boogie Subway','Subway','steel','subway'],

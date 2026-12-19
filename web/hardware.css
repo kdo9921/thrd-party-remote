@@ -35,16 +35,48 @@
 .stack:not(.plexi,.blondie) .head:before,.stack:not(.plexi,.blondie) .head:after{display:none}
 
 /* British heads */
-.plexi{--plate:#d8b16a;--piping:#d8b570;--cloth:#211f1d}
-.blondie{--edge:#cfbb92;--piping:#473b29;--cloth:#6e5136;--fabric:var(--basket);--blend:normal;--plate:#e6ca8a}
-.blondie .grille{border-bottom-color:#f3e3c4}
-.plexi .grille,.blondie .grille{height:49%}
-.plexi .grille{border-bottom:.18cqw solid #c9a465;box-shadow:inset 0 3px 9px #000b}
-.plexi .badge,.blondie .badge{font-size:7.8cqw;transform:rotate(-5deg) skew(-6deg) scaleX(1.16)}
-.plexi .trim,.blondie .trim{background:var(--leather),var(--edge);background-blend-mode:overlay}
-.plexi .face,.blondie .face{margin:1.65cqw 2.5cqw 0;border-radius:2.1cqw 2.1cqw .15cqw .15cqw}
-.plexi .screw,.blondie .screw,.brit800 .screw{display:none}
-.plexi .knobs,.blondie .knobs{width:66%}
+/* The 1987X is a smaller box around a very similar control panel.
+   Use the cabinet as the common reference so changing amps keeps it in place. */
+:is(.plexi,.blondie){
+ --edge:#21201e;--piping:#caa768;--plate:#d8b16a;--box-width:100%;--rise:0cqw
+}
+.blondie{--box-width:88.67%;--rise:4.6cqw;--plate:#d2aa6d}
+:is(.plexi,.blondie) .head{
+ width:var(--box-width);margin:var(--rise) auto 0;height:calc(34.8cqw - var(--rise));
+ padding:2.3cqw 2.15cqw 2.1cqw
+}
+:is(.plexi,.blondie) .head:before{left:5.7%}
+:is(.plexi,.blondie) .head:after{right:5.7%}
+:is(.plexi,.blondie) .feet{width:var(--box-width);margin:auto}
+:is(.plexi,.blondie) .handle{width:30%;left:35%;height:2.75cqw;top:calc(var(--rise) - 2.35cqw);border-radius:50% 50% 0 0}
+:is(.plexi,.blondie) .handle:before{border-radius:50% 50% 0 0}
+:is(.plexi,.blondie) .handle:after,:is(.plexi,.blondie) .handle i:after{
+ height:.92cqw;border-radius:.18cqw;background:linear-gradient(90deg,#846336,#efd38b 8%,#231b14 14% 80%,#ddc693 92%,#745630)
+}
+:is(.plexi,.blondie) .trim{
+ position:relative;z-index:1;background:linear-gradient(108deg,#ffffff0a,transparent 56%,#0002),var(--leather),var(--edge);
+ background-blend-mode:normal,overlay,normal;box-shadow:inset 0 0 1.2cqw #000,0 0 0 .14cqw #120e0a,0 0 0 .32cqw var(--piping),0 0 0 .49cqw #0008
+}
+:is(.plexi,.blondie) .grille{
+ height:37%;border-bottom:.18cqw solid var(--piping);background:none;
+ box-shadow:0 .13cqw .14cqw #000b,0 -.08cqw .12cqw #e8cc8e
+}
+.blondie .grille{height:35%}
+:is(.plexi,.blondie) .badge{font-size:6.7cqw;transform:rotate(-4deg) skew(-7deg) scaleX(1.1)}
+.plexi .badge{color:#e5ce95;-webkit-text-stroke:.08cqw #fff8d9}
+:is(.plexi,.blondie) .face{
+ position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:65cqw;height:10.7cqw;
+ border-radius:1.45cqw 1.45cqw 0 0;
+ background:linear-gradient(105deg,#36200752,#fff2 21%,transparent 55%,#fff2 80%,#2b160932),var(--plate);
+ box-shadow:inset 0 .4cqw .8cqw -.22cqw #291600aa,inset 0 -.24cqw .45cqw #45270d80,0 -.6cqw 1.5cqw .06cqw #090704cf
+}
+.gold .screw{display:none}
+:is(.plexi,.blondie) .knobs{width:41cqw}
+:is(.plexi,.blondie) .scale{width:7.2cqw}
+:is(.plexi,.blondie) .scale span:after{top:13%;height:3%}
+:is(.plexi,.blondie) .wheel{width:59%}
+:is(.plexi,.blondie) .dial{gap:.9cqw}
+:is(.plexi,.blondie) .dial label{font-size:max(9px,1cqw)}
 .switches,.sockets{display:flex;align-items:center;justify-content:center;gap:1cqw;text-transform:uppercase;font:700 .88cqw/1 'Helvetica Neue',sans-serif}
 .switches>div,.sockets>div{display:flex;flex-direction:column;align-items:center;gap:1.05cqw}
 .switches>div{min-width:3.2cqw;padding-top:1cqw}
@@ -55,6 +87,18 @@
 .sockets{gap:1.3cqw;margin-right:.55cqw}
 .sockets b{width:3cqw;background:#151414}
 .sockets b:after{content:'';position:absolute;inset:21%;border-radius:50%;background:radial-gradient(#050505 44%,#202020 54%,#080808 59%,#ddd 62%,#282520)}
+:is(.plexi,.blondie) .switches{gap:.25cqw;font-size:max(6px,.65cqw)}
+:is(.plexi,.blondie) .switches small{font:500 .88cqw/1.1 Helvetica;text-align:center;margin-right:.2cqw}
+:is(.plexi,.blondie) .switches>div{padding:0;min-width:3.35cqw;gap:.85cqw}
+:is(.plexi,.blondie) .switches>div:last-child{padding-top:1.95cqw;gap:1.2cqw}
+:is(.plexi,.blondie) .switches em{width:1.4cqw;height:1.8cqw;border-radius:.18cqw}
+:is(.plexi,.blondie) .sockets{position:relative;margin-left:.5cqw;gap:2.35cqw;font-size:max(7px,.8cqw)}
+:is(.plexi,.blondie) .sockets span{position:absolute}
+:is(.plexi,.blondie) .sockets>div{gap:1.6cqw}
+:is(.plexi,.blondie) .sockets b{width:2.45cqw}
+:is(.plexi,.blondie) .sockets b:after{inset:14%}
+:is(.plexi,.blondie) .sockets b:before{content:"1";background:none;clip-path:none;transform:none;inset:32% auto auto -40%}
+:is(.plexi,.blondie) .sockets>div:last-child b:before{content:"2";left:119%}
 .brit800{--plate:#c3a164;--edge:#232221;--piping:#f9f4e9;--cloth:#302f30;--fabric:var(--thread);--blend:normal}
 .brit800 .head{padding:2.8cqw 3.5cqw}
 .brit800 .trim{overflow:visible;box-shadow:none}

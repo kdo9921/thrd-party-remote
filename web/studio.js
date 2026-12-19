@@ -77,15 +77,18 @@ function speaker(id){
    ${corners}</div>`
 }
 function hardware(a){
- const rocker=a.design==='brit800'
- if(!rocker&&a.skin!=='gold'&&a.skin!=='cream')return [
+ if(a.skin!=='gold')return [
    '<div class="pilot"><b></b><span>POWER</span></div>',
    '<div class="jack"><b></b><span>INPUT</span></div>'
  ]
- const switches=['Power','Standby'].map(text=>`<div><b></b>${text}</div>`).join('')
- const mark=rocker?'<strong>JCM 800<small>LEAD SERIES</small></strong>':'<em></em>'
- return [`<div class="switches" aria-hidden="true">${switches}${mark}</div>`,
-  `<div class="sockets" aria-hidden="true">${(rocker?['High','Low']:['I','II']).map(t=>`<div>${t}<b></b>${rocker?'':'<b></b>'}</div>`).join('')}</div>`]
+ if(a.design==='brit800')return [
+   '<div class="switches" aria-hidden="true"><div><b></b>Power</div><div><b></b>Standby</div><strong>JCM 800<small>LEAD SERIES</small></strong></div>',
+   '<div class="sockets" aria-hidden="true"><div>High<b></b></div><div>Low<b></b></div></div>'
+ ]
+ return [
+   '<div class="switches" aria-hidden="true"><small>MK<br>II</small><div>Mains<b></b>On</div><div>Standby<b></b>On</div><div><em></em>Indicator</div></div>',
+   '<div class="sockets" aria-hidden="true"><div><b></b><b></b></div><span>Inputs</span><div><b></b><b></b></div></div>'
+ ]
 }
 function amplifier(a){
  const [power,inputs]=hardware(a)

@@ -85,8 +85,8 @@ main:after{z-index:3;background:linear-gradient(transparent 85%,#0008)}
 .pilot b:after,.jack b:after,.foot b:after{content:'';width:76%;height:76%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0 7%,transparent 16%),repeating-conic-gradient(#fff2 0deg 5deg,#ff820121 5deg 10deg),radial-gradient(#fff8b4,#ff8731 40%,#d22b03 58%,#551100 75%);box-shadow:0 0 0 2px #611a00,0 0 1.8cqw .37cqw #ff4706bd}
 .jack b:after{background:radial-gradient(#070707 38%,#353434 44%,#070707 49%,#292722 60%,#959185);box-shadow:0 0 0 2px #111}
 .feet{height:1.5cqw;background:linear-gradient(90deg,transparent 6%,#080808 6% 13%,transparent 13% 87%,#080808 87% 94%,transparent 94%)}
-.stack:not(.gold,.cream,.bass) .cap,.fx .cap{background:radial-gradient(ellipse at 50% 0%,#454440,#161615 60%);box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #000,0 2px 3px black}
-.stack:not(.gold,.cream,.bass) .wheel i:before,.fx .wheel i:before{background:#fcf2d6;height:37%;box-shadow:0 1px 2px #000}
+.stack:not(.gold,.bass) .cap,.fx .cap{background:radial-gradient(ellipse at 50% 0%,#454440,#161615 60%);box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #000,0 2px 3px black}
+.stack:not(.gold,.bass) .wheel i:before,.fx .wheel i:before{background:#fcf2d6;height:37%;box-shadow:0 1px 2px #000}
 footer{display:flex;align-items:center;justify-content:center;gap:2.4vw;position:relative;box-shadow:0 -6px 20px #0007}
 footer:before{content:'';position:absolute;left:8%;right:8%;height:2px;background:#090909;box-shadow:0 1px #ffffff20}
 .block{width:10.8vw;height:73%;position:relative;border-radius:9px;box-shadow:inset 0 1px #fff1,0 3px 5px #0005,0 0 0 1px #0f0f0f;background:linear-gradient(#303134,#222326);color:#c2c2c3}

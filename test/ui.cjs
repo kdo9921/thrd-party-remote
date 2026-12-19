@@ -218,16 +218,26 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
        return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
      }
      screen=2
+     const plexis={}
      for(const a of amps){
        group(2)['@asset']=a.id
        render()
        const dials=all('.stack .dial')
        if(!$('.stack.'+a.design)||dials.length!==5||!dials.every(exposed))problems.push(a.id)
        if(a.channel==='Lead'){
+         if(a.bank!=='Modern'){
+           const head=$('.head').getBoundingClientRect(),panel=$('.face').getBoundingClientRect()
+           plexis[a.bank]={head,panel,cover:getComputedStyle($('.trim')).backgroundImage}
+           if(panel.width>=head.width*.8||!$('.switches em'))problems.push(a.bank+' controls')
+         }
          if(all('.sockets b').length!==(a.bank==='Modern'?2:4))problems.push(a.bank+' sockets')
          if(!!$('.switches strong')!==(a.bank==='Modern'))problems.push(a.bank+' panel')
        }
      }
+     const {Classic:c,Boutique:b}=plexis
+     if(c.cover!==b.cover||Math.abs(b.head.width/c.head.width-665/750)>.01||
+        Math.abs(c.head.bottom-b.head.bottom)>1||Math.abs(c.panel.width-b.panel.width)>1)
+       problems.push('Plexi finish or proportions')
      screen=3
      cabs.forEach(([name],i)=>{
        group(3).SpkSimType=i
