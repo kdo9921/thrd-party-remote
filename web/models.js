@@ -51,7 +51,7 @@ const groups=['Gate','FX1Compressor','Amp','Cab','FX2Effect','FX3EffectEcho','FX
 const units=['GuitarProc','FX1','Amp','GuitarProc','FX2','FX3','FX4']
 const effects=[
  {noiseGate:['Noise Gate','Thresh','Decay']},
- {RedComp:['Red Comp','Sustain','Level']},
+ {RedComp:['Compressor','Sustain','Level']},
  {},{},
  {StereoSquareChorus:['Chorus','Freq','Depth','Pre','Feedback','@wetDry'],BiasTremolo:['Tremolo','Speed','Depth','@wetDry'],Phaser:['Phaser','Speed','Feedback','@wetDry'],L6Flanger:['Flanger','Freq','Depth','@wetDry']},
  {TapeEcho:['Tape Echo','Time','Feedback','Bass','Treble','@wetDry'],L6DigitalDelay:['Digital Delay','Time','Feedback','Bass','Treble','@wetDry']},
