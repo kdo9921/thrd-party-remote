@@ -111,12 +111,17 @@ function amplifier(a){
 }
 const labels={Drive:'Gain',Mid:'Middle','@wetDry':'Mix',PreDelay:'Pre Delay',Pre:'Pre Delay',Thresh:'Threshold',Freq:'Rate'}
 const norm=(k,v)=>k==='Thresh'?1+v/96:v
-function display(k,v){
- const db=k==='Thresh',scale=db?10:100
+// The THR stores most knobs as 0…1, but the gate threshold is already in dB.
+const dialScale=(k,fine)=>(k==='Thresh'?10:100)*(fine?10:1)
+function dialTicks(k,v,fine){
+ const scale=dialScale(k,fine)
  const lower=Math.floor(v*scale),boundary=(lower+1)/scale
  // Exact dial steps may sit just below the boundary in JS or THR Float32.
- const tenths=v===boundary||v===Math.fround(boundary)?lower+1:lower
- return (tenths/10).toFixed(1)+(db?' dB':'')
+ return v===boundary||v===Math.fround(boundary)?lower+1:lower
+}
+function display(k,v,fine=false){
+ const n=dialTicks(k,v,fine)/(fine?100:10)
+ return n.toFixed(fine?2:1)+(k==='Thresh'?' dB':'')
 }
 function knob(k){
  const value=group(screen)[k],v=norm(k,value),label=labels[k]||k
@@ -283,15 +288,13 @@ function memoryAction(fn){
  })
 }
 function recall(slot){
- const go=()=>memoryAction(async()=>{
+ return memoryAction(async()=>{
   readback=await native('recall',{slot})
   const p=fromDevice(readback)
   memory[slot]=p
   selectedSlot=slot
   loadPreset(p)
  })
- if(pending())return confirmBox('저장하지 않은 A/B 편집을 버리고 본체 '+(slot+1)+'번을 불러올까요?','불러오기',go)
- return go()
 }
 function assignment(){
  return memoryAction(async()=>{
@@ -339,13 +342,9 @@ function loadPreset(p){
 }
 function selectPreset(p,tab=currentTab,filter=allPresets){
  modal.close()
- const go=()=>{
-  currentTab=tab;activeFilter=filter;selectedSlot=-1
-  loadPreset(p)
-  return send()
- }
- if(pending())return confirmBox('저장하지 않은 A/B 편집 내용을 버리고 다른 프리셋을 열까요?','프리셋 전환',go)
- return go()
+ currentTab=tab;activeFilter=filter;selectedSlot=-1
+ loadPreset(p)
+ return send()
 }
 function remember(p){undo.push(p);if(undo.length>100)undo.shift();redo=[]}
 const applying=$('#applying')
@@ -531,24 +530,41 @@ document.onclick=e=>{
   if(e.clientX<r.x||e.clientX>r.right||e.clientY<r.y||e.clientY>r.bottom)modal.close()
  }
 }
-function move(d,v){
- v=Math.min(1,Math.max(0,v))
- const k=d.dataset.key,n=group(screen)[k]=Number((k==='Thresh'?v*96-96:v).toFixed(5))
+function updateReadout(d,fine){
+ const k=d.dataset.key,text=display(k,group(screen)[k],fine)
+ d.setAttribute('aria-valuetext',text)
+ d.querySelector('output').textContent=text
+}
+function setKnob(d,value,fine=false){
+ const k=d.dataset.key,v=norm(k,value)
+ group(screen)[k]=value
  d.style.setProperty('--deg',v*280-140+'deg')
  d.setAttribute('aria-valuenow',v*10)
- d.setAttribute('aria-valuetext',display(k,n))
- d.querySelector('output').textContent=display(k,n)
+ updateReadout(d,fine)
+}
+function turnKnob(d,steps,fine){
+ const k=d.dataset.key,scale=dialScale(k,fine)
+ const ticks=dialTicks(k,group(screen)[k],fine)+steps
+ const value=k==='Thresh'?Math.max(-96,Math.min(0,ticks/scale)):Math.max(0,Math.min(1,ticks/scale))
+ setKnob(d,value,fine)
 }
 document.onpointerdown=e=>{
  const d=e.target.closest('.dial')
  if(!d||working||drag||e.button!==0)return
- const k=d.dataset.key
- drag={d,old:copy(tone),start:norm(k,group(screen)[k]),x:e.clientX,y:e.clientY,id:e.pointerId}
+ drag={d,old:copy(tone),travel:0,x:e.clientX,y:e.clientY,id:e.pointerId}
+ updateReadout(d,e.shiftKey)
  d.setPointerCapture(e.pointerId);d.classList.add('turn')
 }
 document.onpointermove=e=>{
  if(!drag||e.pointerId!==drag.id)return
- move(drag.d,drag.start+(drag.y-e.clientY+(e.clientX-drag.x)*.5)/(e.shiftKey?1500:210))
+ // Accumulate only new motion so changing Shift mid-drag never rescales the whole gesture.
+ drag.travel+=drag.y-e.clientY+(e.clientX-drag.x)*.5
+ drag.x=e.clientX;drag.y=e.clientY
+ const pixels=drag.d.dataset.key==='Thresh'?1:2
+ const steps=Math.trunc(drag.travel/pixels)
+ if(!steps)return
+ drag.travel-=steps*pixels
+ turnKnob(drag.d,steps,e.shiftKey)
 }
 function release(e){
  if(!drag||e.pointerId!==drag.id)return
@@ -559,9 +575,15 @@ document.ondblclick=e=>{
  const d=e.target.closest('.dial')
  if(!d||working)return
  const old=copy(tone),k=d.dataset.key
- move(d,norm(k,origin.data.tone[groups[screen]][k]??.5));changed(old,false)
+ setKnob(d,origin.data.tone[groups[screen]][k]??.5);changed(old,false)
 }
+function showPrecision(fine){
+ for(const d of all('.dial'))updateReadout(d,fine)
+}
+document.onkeyup=e=>{if(e.key==='Shift')showPrecision(false)}
+window.addEventListener('blur',()=>showPrecision(false))
 document.onkeydown=e=>{
+ if(e.key==='Shift'&&!e.repeat&&!modal.open)showPrecision(true)
  if(working){
   if(['Tab','Enter',' '].includes(e.key)||e.key.startsWith('Arrow')||
      (e.metaKey&&['s','z','o'].includes(e.key.toLowerCase()))){
@@ -576,8 +598,9 @@ document.onkeydown=e=>{
  const d=e.target.closest('.dial')
  if(d&&e.key.startsWith('Arrow')){
   e.preventDefault()
-  const k=d.dataset.key,old=copy(tone)
-  move(d,norm(k,group(screen)[k])+(/Right|Up/.test(e.key)?1:-1)*(e.shiftKey?.001:.01));changed(old,false)
+  const old=copy(tone)
+  turnKnob(d,/Right|Up/.test(e.key)?1:-1,e.shiftKey)
+  changed(old,false)
  }
 }
 async function poll(){
