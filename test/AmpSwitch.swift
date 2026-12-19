@@ -20,12 +20,26 @@ extension Tone {
                 precondition(Array(cmd.suffix(2))==[3,UInt32(on)])
             }
         }
+        for value in [-1.0,1.25,16.0000001,17.0,Double.infinity,Double.nan] {
+            do {
+                _=try switches.command(cabinet,value)
+                preconditionFailure("Invalid cabinet index accepted")
+            } catch LinkError.invalid {}
+        }
         for cab in 0...16 {
             let base:Fields=["Amp":amp, cabinet:cab, "Amp.Drive":0.5,threshold:-38.0,decay:0.6,gate:0]
             let before=Tone(testValues:base)
             let noChange=try Device.commands(from:before,to:base)
             precondition(noChange.isEmpty)
             var target=base
+            // Check the wire format independently of Tone.command, including bypass.
+            let next=(cab+1)%17
+            target[cabinet]=next
+            let cabOnly=try Device.commands(from:before,to:target)
+            precondition(cabOnly==[[316,263,2,UInt32(next)]])
+            precondition(!Device.verified(before,for:target))
+            precondition(Device.verified(Tone(testValues:target),for:target))
+            target=base
             target["Amp.Drive"]=0.25
             let gain=try Device.commands(from:before,to:target)
             let gainOnly=try before.command("Amp.Drive",0.25)
@@ -97,6 +111,31 @@ extension Tone {
         let modern=Tone(testValues:["Amp":"THR10_Brit",cabinet:0,gate:1,threshold:-16,decay:0.205])
         let stale=Tone(testValues:["Amp":"THR30_Blondie",cabinet:3,gate:0,threshold:-33,decay:0.205])
         precondition(!Device.verified(modern,for:["Amp":"THR10_Brit",gate:0]))
+        // Only a single, acknowledged cabinet write with three unchanged
+        // snapshots may be repeated. Never overwrite a front-panel edit.
+        var moved=modern.values
+        moved[cabinet]=1
+        let selected=Tone(testValues:moved)
+        func exercise(_ replies:[Result<Tone,LinkError>],target:Fields,expectedWrites:Int,failure:LinkError?=nil)throws {
+            var reads=0,writes=0
+            do {
+                let result=try Device.write(from:modern,to:target,send:{ _ in writes+=1 }) {
+                    defer {reads+=1}
+                    return try replies[reads].get()
+                }
+                precondition(failure==nil && result.matches(cabinet,1))
+            } catch let error as LinkError {precondition(error==failure)}
+            precondition(reads==replies.count && writes==expectedWrites)
+        }
+        let same=Result<Tone,LinkError>.success(modern)
+        try exercise([same,same,.success(selected)],target:moved,expectedWrites:1)
+        try exercise([same,same,same,.success(selected)],target:moved,expectedWrites:2)
+        try exercise(Array(repeating:same,count:6),target:moved,expectedWrites:2,failure:.mismatch)
+        try exercise([same,.success(stale),same],target:moved,expectedWrites:1,failure:.mismatch)
+        try exercise([same,.failure(.timeout),same,same],target:moved,expectedWrites:1,failure:.mismatch)
+        try exercise([.failure(.disconnected)],target:moved,expectedWrites:1,failure:.disconnected)
+        try exercise([same,same,same],target:[gate:0],expectedWrites:1,failure:.mismatch)
+        try exercise([same,same,same],target:[gate:0,cabinet:1],expectedWrites:2,failure:.mismatch)
         for expected in 1...3 {
             var count=0
             let result=try Device.confirmed(request) {
@@ -114,6 +153,6 @@ extension Tone {
             _=try Device.confirmed(request) {count+=1;throw LinkError.disconnected}
             preconditionFailure("disconnect must stop LIVE")
         }catch LinkError.disconnected{precondition(count==4)}
-        print("PASS amp defaults, explicit snapshots, gate switch, delayed replies, persistent mismatch, disconnect")
+        print("PASS cabinet selection, amp defaults, explicit snapshots, gate switch, delayed replies, persistent mismatch, disconnect")
     }
 }

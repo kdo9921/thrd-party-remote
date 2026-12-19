@@ -214,6 +214,7 @@ final class Midi {
         try download(1,[12,4,UInt32.max],limit:4096)
     }
     func adjust(_ fields:[UInt32])throws{
+        guard online else {throw LinkError.disconnected}
         let model=fields.count==2
         guard model || fields.count==4 else {throw LinkError.invalid}
         // Serialize writes against the THR's own acknowledgement, including
@@ -225,7 +226,9 @@ final class Midi {
         try frame(0,fields)
         guard try response(0)==0 else {throw LinkError.rejected}
         // Some firmware acknowledges a command before the DSP is ready.
-        Thread.sleep(forTimeInterval:model ? 0.075 : 0.03)
+        // Cabinet selection (enum) can also load a new DSP model.
+        let loadsModel=model || fields[2]==2
+        Thread.sleep(forTimeInterval:loadsModel ? 0.075 : 0.03)
     }
 }
 
@@ -260,12 +263,12 @@ final class Device {
         midi=link
         return link
     }
-    private func snapshot(_ midi:Midi)throws->Tone{
-        do{return try Tone(midi.read(),symbols:symbols)}
+    private static func snapshot(_ read:()throws->Tone,onTimeout:()->Void={})throws->Tone{
+        do{return try read()}
         catch LinkError.timeout{
-            guard midi.online else {throw LinkError.disconnected}
+            onTimeout()
             Thread.sleep(forTimeInterval:0.1)
-            return try Tone(midi.read(),symbols:symbols)
+            return try read()
         }
     }
     func read()throws->Fields{
@@ -294,20 +297,39 @@ final class Device {
     func apply(_ target:Fields)throws->Fields{
         guard let old=previous,let midi,midi.online else {throw LinkError.disconnected}
         previous=nil
-        let current=try snapshot(midi)
-        guard old.values.allSatisfy({current.matches($0.key,$0.value)}) else {throw LinkError.changed}
-        let commands=try Self.commands(from:current,to:target)
-        for cmd in commands {try midi.adjust(cmd)}
-        let result=try Self.confirmed(target) {
+        func sample()throws->Tone {
             guard midi.online else {throw LinkError.disconnected}
-            return try snapshot(midi)
+            return try Tone(midi.read(),symbols:old.symbols)
         }
+        let current=try Self.snapshot(sample)
+        guard old.values.allSatisfy({current.matches($0.key,$0.value)}) else {throw LinkError.changed}
+        let result=try Self.write(from:current,to:target,send:midi.adjust,read:sample)
         previous=result
         return result.values
     }
 
-    // A successful read may still contain the preceding tone. Poll only
-    // on a mismatch. Never replay the writes or relax explicit settings.
+    static func write(from current:Tone,to target:Fields,send:([UInt32])throws->Void,read:()throws->Tone)throws->Tone {
+        let commands=try Self.commands(from:current,to:target)
+        for cmd in commands {try send(cmd)}
+        // The THR can acknowledge a standalone cabinet change but keep the
+        // old cabinet. Only retry if every read shows the exact starting tone.
+        let key="GuitarProc.SpkSimType"
+        var retryCab=commands.count==1 && target[key].map{!current.matches(key,$0)}==true
+        func check()throws->Tone {
+            let result=try snapshot(read,onTimeout:{retryCab=false})
+            if retryCab {
+                retryCab=(current.values as NSDictionary).isEqual(to:result.values)
+            }
+            return result
+        }
+        do {return try confirmed(target,read:check)}
+        catch LinkError.mismatch where retryCab {
+            try send(commands[0])
+            return try confirmed(target,read:check)
+        }
+    }
+
+    // Poll only on a mismatch. Never relax explicit settings.
     static func confirmed(_ target:Fields,read:()throws->Tone)throws->Tone {
         for delay in [0.0,0.08,0.22] {
             if delay>0 {Thread.sleep(forTimeInterval:delay)}

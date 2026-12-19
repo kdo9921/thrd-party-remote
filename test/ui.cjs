@@ -47,6 +47,20 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
  await click('page3');await shot('Cab')
+ const beforeCab=await page.evaluate(()=>fields(tone))
+ for(let i=0;i<=16;i++){
+   await click('cab'+i)
+   assert.ok(await page.evaluate(i=>ready&&cab()===i&&readback['GuitarProc.SpkSimType']===i,i))
+   assert.deepEqual(await page.evaluate(()=>adjusted),{...beforeCab,'GuitarProc.SpkSimType':i})
+   assert.equal(await page.locator('.cabview .active').getAttribute('data-act'),'cab'+i)
+ }
+ for(const [action,index] of [['right',0],['left',16],['undo',0],['redo',16]]){
+   await click(action)
+   assert.ok(await page.evaluate(i=>ready&&cab()===i&&readback['GuitarProc.SpkSimType']===i,index))
+ }
+ await click('cabs')
+ await page.click('dialog [data-act=cab1]')
+ assert.ok(await page.evaluate(()=>ready&&!modal.open&&cab()===1&&readback['GuitarProc.SpkSimType']===1))
  await click('cab16');await click('page2')
  await click('bank2');await click('right');await click('right');await click('right')
  await shot('Modern')

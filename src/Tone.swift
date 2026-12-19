@@ -113,7 +113,13 @@ struct Tone {
             guard v==0 || v==1 else {throw LinkError.invalid}
             return try [symbol(unit),symbol(parts[1]),3,UInt32(v)]
         }
-        let limit:ClosedRange<Float>=parts[1]=="Thresh" ? -96...0 : 0...(parts[1]=="SpkSimType" ? 16:1)
+        // The THR accepts a cabinet selection as an enum, not a float.
+        // Float writes can be acknowledged while the cabinet stays unchanged.
+        if parts[1]=="SpkSimType" {
+            guard let index=UInt32(exactly:number.doubleValue),index<=16 else {throw LinkError.invalid}
+            return try [symbol(unit),symbol(parts[1]),2,index]
+        }
+        let limit:ClosedRange<Float>=parts[1]=="Thresh" ? -96...0 : 0...1
         guard limit.contains(v) else {throw LinkError.invalid}
         return try [symbol(unit),symbol(parts[1]),4,v.bitPattern]
     }
