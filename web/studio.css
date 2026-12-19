@@ -150,7 +150,14 @@ dialog h4{margin:16px 0 10px;color:var(--orange)}
 dialog small{color:#b6b6b6;font-size:12px}
 #notice{position:absolute;pointer-events:none;left:50%;bottom:16vh;transform:translate(-50%,6px);padding:12px 19px;border:1px solid #fff2;background:#242426;border-radius:9px;opacity:0;transition:.2s;box-shadow:0 5px 24px #0009;z-index:10}
 #notice.show{opacity:1;transform:translate(-50%,0)}#notice.error{color:#ffb78e}
-.busy{cursor:progress}.busy header,.busy footer,.busy main{pointer-events:none}
+#applying{display:none;position:fixed;inset:0;z-index:20;place-items:center;cursor:progress}
+.busy #applying{display:grid}
+#applying.show{background:#08090b66}
+#applying span{display:none;align-items:center;gap:12px;padding:15px 22px;font-size:15px;font-weight:600;background:linear-gradient(#2f3033,#202124);border:1px solid #ffffff29;border-radius:12px;box-shadow:0 10px 32px #0009}
+#applying.show span{display:flex}
+#applying span:before{content:'';width:18px;height:18px;border:2px solid #ffad6138;border-top-color:var(--orange);border-right-color:var(--orange);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#applying span:before{animation:none}}
 @media(max-width:1120px){header{gap:1vw;padding:0 2vw}.brand span{display:none}.tools em{margin:0 .3vw}.device{gap:6px}.block small{font-size:10px}.chooser{gap:4px}.picker{width:88vw}}
 body:has(.fx) #notice{bottom:auto;top:calc(9vh + 10px);max-width:68vw}
 body:has(.fx) #notice.error{top:calc(9vh + 2px)}

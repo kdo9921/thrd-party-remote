@@ -24,6 +24,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
   return window.deviceTone||{...fields(tone),name:tone.data.meta.name}
  case 'adjust':{
   window.adjustCount=(window.adjustCount||0)+1
+  if(window.holdAdjust)await new Promise(resolve=>{window.releaseAdjust=resolve})
   if(window.failAdjust)throw Error('test mismatch')
   window.adjusted=arg.target
   const key='GuitarProc.SpkSimType'
@@ -47,6 +48,27 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
  await click('page3');await shot('Cab')
+ // Hold one write open and click through the same coordinates as a user.
+ const hold=()=>page.evaluate(()=>{window.holdAdjust=true})
+ const finish=async()=>{
+   await page.evaluate(()=>{window.holdAdjust=false;window.releaseAdjust()})
+   await page.waitForFunction(()=>!working)
+   assert.ok(await page.evaluate(()=>!document.querySelector('.busy,#applying.show,[inert]')))
+ }
+ const count=await page.evaluate(()=>window.adjustCount)
+ const otherCab=await page.locator('[data-act=cab3]').boundingBox()
+ await hold()
+ await page.evaluate(()=>{
+   document.querySelector('[data-act=cab2]').click()
+   if(!working||document.querySelector('#applying.show'))throw Error('Unexpected initial busy state')
+ })
+ await page.mouse.click(otherCab.x+12,otherCab.y+12)
+ assert.ok(await page.isVisible('#applying.show span'))
+ await page.mouse.click(otherCab.x+12,otherCab.y+12)
+ await page.keyboard.press('Meta+z')
+ await shot('Applying')
+ await finish()
+ assert.ok(await page.evaluate(n=>ready&&cab()===2&&window.adjustCount===n+1,count))
  const beforeCab=await page.evaluate(()=>fields(tone))
  for(let i=0;i<=16;i++){
    await click('cab'+i)
@@ -167,7 +189,10 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.waitForSelector('.device .found')
  assert.ok(await page.evaluate(()=>!factory.length&&ready&&readback&&window.reads===1&&!window.adjusted))
  await page.evaluate(()=>{window.deviceTone={...fields(tone),name:'Hardware'};window.failAdjust=window.failRead=true})
+ await hold()
  await click('right')
+ await page.waitForSelector('#applying.show span')
+ await finish()
  await page.waitForSelector('.device .fault')
  assert.ok(await page.evaluate(()=>!ready&&!modal.open&&!document.querySelector('#notice').classList.contains('show')))
  await page.evaluate(()=>{window.failAdjust=window.failRead=false})
@@ -175,7 +200,15 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.evaluate(()=>ready&&window.adjustCount===1&&sameTone(tone,fromDevice(window.deviceTone))))
  await click('right')
  assert.ok(await page.evaluate(()=>ready&&window.adjustCount===2))
+ await hold()
+ const dial=page.locator('[data-key=Drive]')
+ await dial.focus()
+ await page.keyboard.press('ArrowDown')
+ await page.keyboard.press('ArrowDown')
+ assert.ok(await page.isVisible('#applying.show span'))
+ await finish()
+ assert.ok(await page.evaluate(()=>document.activeElement.dataset.key==='Drive'&&window.adjustCount===3))
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

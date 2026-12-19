@@ -125,10 +125,25 @@ function selectPreset(p){
  return go()
 }
 function remember(p){undo.push(p);if(undo.length>100)undo.shift();redo=[]}
+const applying=$('#applying')
+function showProgress(){applying.classList.add('show')}
+applying.onpointerdown=showProgress
 async function run(fn){
  if(working)return
- working=true;document.body.classList.add('busy')
- try{await fn()}finally{working=false;document.body.classList.remove('busy')}
+ const controls=all('header,main,footer'),focus=document.activeElement
+ working=true
+ document.body.classList.add('busy')
+ for(const el of controls)el.inert=true
+ // Keep quick edits quiet unless another input arrives during the write.
+ const delay=setTimeout(showProgress,250)
+ try{await fn()}finally{
+  clearTimeout(delay)
+  applying.classList.remove('show')
+  document.body.classList.remove('busy')
+  for(const el of controls)el.inert=false
+  working=false
+  if(focus?.isConnected&&focus!==document.body)focus.focus({preventScroll:true})
+ }
 }
 function send(followAmp=false){
  if(!ready)return
@@ -313,7 +328,14 @@ document.ondblclick=e=>{
  move(d,norm(k,origin.data.tone[groups[screen]][k]??.5));changed(old,false)
 }
 document.onkeydown=e=>{
- if(modal.open||working||drag)return
+ if(working){
+  if(['Tab','Enter',' '].includes(e.key)||e.key.startsWith('Arrow')||
+     (e.metaKey&&['s','z','o'].includes(e.key.toLowerCase()))){
+   e.preventDefault();showProgress()
+  }
+  return
+ }
+ if(modal.open||drag)return
  if(e.metaKey&&['s','z','o'].includes(e.key.toLowerCase())){
   e.preventDefault();dispatch(e.key.toLowerCase()==='z'?e.shiftKey?'redo':'undo':e.key.toLowerCase()==='o'?'open':'save');return
  }
