@@ -60,6 +60,11 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
   display('Thresh',-38.91),display('Thresh',Math.fround(-38.2))
  ]),['0.0','2.9','5.7','7.0','9.9','10.0','-39.0 dB','-38.2 dB'])
  assert.ok(await page.evaluate(()=>all('.dial output').every(o=>/^\d+\.\d$/.test(o.textContent))))
+ await page.evaluate(async()=>{
+  const material=new Image()
+  material.src='walnut.png'
+  await material.decode()
+ })
  await shot('Preview')
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
@@ -370,7 +375,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.waitForSelector('.device .found',{timeout:4500})
  assert.ok(await page.evaluate(()=>window.writes===2&&memory[3].data.meta.name==='Memory 4'))
  // Render without dispatching edits so the same tone can exercise every skin.
- for(const [width,height] of [[960,618],[1350,834]]){
+ for(const [width,height] of [[960,618],[1350,834],[960,900]]){
    await page.setViewportSize({width,height})
    const failures=await page.evaluate(()=>{
      const problems=[]
@@ -380,6 +385,13 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
      function exposed(el){
        const r=el.getBoundingClientRect()
        return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+     }
+     const wall=()=>getComputedStyle($('main'),'::before')
+     const floor=()=>getComputedStyle($('.stage'),'::before')
+     for(const i of [0,1,4,5,6]){
+       screen=i;render()
+       if(wall().transform!=='none'||!wall().backgroundImage.includes('walnut.png')||floor().content!=='none'||
+          !all('.fx .dial,.fx .foot,.choices button').every(exposed))problems.push('pedal floor '+i)
      }
      screen=2
      const brands=/Marshall|Fender|Mesa|VOX|Matchless|EVH|KRANK|Yamaha|JCM\s*800|Blondie/i
@@ -402,6 +414,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
          if(!!$('.switches strong')!==(a.bank==='Modern'))problems.push(a.bank+' panel')
        }
      }
+     if(wall().transform==='none'||floor().content!=='none')problems.push('amp wall')
      const {Classic:c,Boutique:b}=plexis
      if(c.cover!==b.cover||Math.abs(b.head.width/c.head.width-665/750)>.01||
         Math.abs(c.head.bottom-b.head.bottom)>1||Math.abs(c.panel.width-b.panel.width)>1)
@@ -418,12 +431,17 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
         problems.push(a.id+' cabinet head')
      }
      group(2)['@asset']=amps[2].id
+     let baseline
      cabs.forEach(([name],i)=>{
        group(3).SpkSimType=i
        render()
        const cabinet=$('.cabview .speaker,.cabview .noCab')
        const head=$('.cabview .head').getBoundingClientRect()
        const box=cabinet.getBoundingClientRect(),stage=$('.stage').getBoundingClientRect()
+       const seam=stage.top+parseFloat(floor().top)
+       baseline??=box.bottom
+       if(Math.abs(box.bottom-baseline)>1||seam<=head.top||seam>=box.bottom||
+          floor().transform==='none'||!floor().backgroundImage.includes('walnut.png'))problems.push(name+' floor')
        if(head.top<stage.top||box.bottom>stage.bottom||head.bottom>box.top||box.top-head.bottom>10||
           Math.abs(head.x+head.width/2-box.x-box.width/2)>1||!exposed($('.cabview .stack')))
          problems.push(name+' rig layout')
@@ -449,6 +467,6 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.equal(await page.locator('.list .pick').count(),0)
  assert.equal(await page.locator('.tabs .active small').textContent(),'0')
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 17 cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

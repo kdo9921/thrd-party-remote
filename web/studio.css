@@ -35,10 +35,44 @@ header{padding:0 3vw;gap:2vw;color:#c3c3c5}
 i{display:block;border-radius:50%;background:#515256;width:7px;height:7px;box-shadow:inset 0 1px 2px #0006,0 1px 1px #ffffff21}
 .active i,.lit i:not(.wheel i){background:var(--orange);box-shadow:0 0 8px #ff832f85,0 0 2px #f58726}
 .active{color:var(--orange)!important}
-main{position:relative;display:grid;grid-template-rows:clamp(70px,11vh,104px) 1fr;overflow:hidden;background:radial-gradient(ellipse at center 27%,#75645270,transparent 64%),linear-gradient(90deg,#060707e0,#0a0a0b70 30%,#0a0a0b70 70%,#060707e0),repeating-linear-gradient(90deg,#121110 0,#161513 1px,#3d3530 6px,#332f2c 12px,#1f1e1c 16px,#100f0f 17px,#161513 21px);isolation:isolate}
-main:before,main:after{content:'';position:absolute;inset:0;pointer-events:none}
-main:before{z-index:-1;background:linear-gradient(#0b0b0cec,transparent 44%,#03030383),var(--grain);background-blend-mode:multiply;opacity:.65}
-main:after{z-index:3;background:linear-gradient(transparent 85%,#0008)}
+/* The wall and both views of the floor use the same tiled walnut grain. */
+main{
+ position:relative;display:grid;grid-template-rows:clamp(70px,11vh,104px) 1fr;overflow:hidden;isolation:isolate;
+ background:#141313;
+}
+main:before,main:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* Wall slats run parallel to the grain. Keep the light clear of the picker. */
+main:not(:has(.fx)):before{
+ inset:50% auto auto 50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);
+ background:repeating-linear-gradient(0deg,#0c0b0bed 0 6px,#050405fa 7px 8px,#fff2 9px,#211e1b35 10px,#100e0d50 25px,#1a141392 27px,#090707d9 28px),
+  linear-gradient(#26232652,#26232652),url(walnut.png) center bottom / 1050px 672px;
+}
+main:not(:has(.fx)):after{
+ --spot:50%;
+ background:linear-gradient(#0d0e10ed,#0e0e1073 19%,transparent 51%,#07070877 90%,#070708b0),
+  radial-gradient(ellipse 65% 76% at var(--spot) 49%,#ffddb511,#17181b61 49%,#090a0ce3 100%);
+}
+main:has(.cabview):after{--spot:calc(50% - min(22vw,33vh))}
+/* In CAB the floor recedes to the skirting. The cabinet feet sit farther forward. */
+.stage:has(.cabview){--floor:78%}
+.stage:has(.cabview):before,.stage:has(.cabview):after{
+ content:'';position:absolute;inset:var(--floor) 0 0;z-index:-1;pointer-events:none;
+}
+.stage:has(.cabview):before{
+ height:40%;transform-origin:center top;transform:perspective(55vh) rotateX(63deg);
+ background:url(walnut.png) center top / 784px 504px;
+}
+.stage:has(.cabview):after{
+ background:linear-gradient(#070606dc,transparent 32%,transparent 65%,#0907078c),
+  radial-gradient(ellipse 59% 190% at calc(50% - min(22vw,33vh)) 60%,#f8d5a815,#140e0d52 58%,#0d0c0de0);
+ box-shadow:0 -1px #050505,0 -4px #14110f,0 -12px #231e1b,0 -13px #443932,0 -15px #110f0e,0 -20px 18px #0007;
+}
+/* Pedals are viewed straight down, with a soft pool of light on the boards. */
+main:has(.fx):before{background:url(walnut.png) center / 1120px 720px}
+main:has(.fx):after{
+ background:linear-gradient(#0b0a0bed,transparent 26%,transparent 78%,#0b0a0b91),
+  radial-gradient(ellipse 68% 77% at 47% 43%,#ffd19722,#27180f42 47%,#0a0a0ccf 88%);
+}
 .picker{justify-content:space-between;margin:auto;width:min(82vw,127vh,1420px);position:relative;z-index:2}
 .banks,.choices{gap:2px;background:#1010119e;border:1px solid #ffffff1a;padding:3px;border-radius:8px;box-shadow:0 2px 4px #0003}
 .banks button,.choices button{color:#b7b5b2;height:30px;padding:0 1.02vw;font-weight:540;font-size:13px}
@@ -49,7 +83,7 @@ main:after{z-index:3;background:linear-gradient(transparent 85%,#0008)}
 .reference small,h4{display:block;font-size:10px;letter-spacing:.16em;color:#aca59d;margin:0 0 6px;font-weight:600}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate}
 .stack{position:absolute;top:8%;width:min(82vw,127vh,1420px);container-type:inline-size;filter:drop-shadow(0 18px 19px #000b);--edge:#181715;--cloth:#242322;--piping:#dfcba0;--plate:#c7a461;--ink:#281e12}
-.stack:before,.fx:before{content:'';position:absolute;inset:-16% -16% 30%;background:radial-gradient(ellipse at 50% 42%,#ffe1b533,transparent 70%);z-index:-1}
+.stack:before{content:'';position:absolute;inset:-16% -16% 30%;background:radial-gradient(ellipse at 50% 42%,#ffe1b533,transparent 70%);z-index:-1}
 .handle{position:absolute;width:24%;height:3.6cqw;top:-3.1cqw;left:38%;background:linear-gradient(#282623,#0e0d0c 20%,#1f1e1a 32%,#080807 41%,#181714 44%,#0a0a0a 60%);border-radius:4cqw 4cqw 0 0;box-shadow:inset 0 2px 1px #ffffff4d,0 -2px 3px #0008}
 .handle:before{content:'';position:absolute;inset:38% 9% 0;border-radius:2cqw 2cqw 0 0;background:linear-gradient(#151310,#282521);box-shadow:0 -2px black,inset 0 3px 6px #0008}
 .handle:after,.handle i:after{content:'';position:absolute;bottom:0;left:-5%;height:1.3cqw;width:14%;border-radius:35% 35% 10% 10%;background:linear-gradient(90deg,#211e1b,#e8dccb 9%,#504a41 15%,#241d1a 65%,#847e72 85%,#0e0f0c);box-shadow:inset 0 2px 2px #ffeedd8c}
@@ -96,7 +130,7 @@ footer:before{content:'';position:absolute;left:8%;right:8%;height:2px;backgroun
 .block.selected small{color:#f4d7bd}
 .block .lamp,.block>i{position:absolute;top:0;right:0}
 .block>i{margin:14px;pointer-events:none}
-.fx{width:min(72vw,107vh);height:min(44vh,35vw);container-type:inline-size;position:relative;display:flex;align-items:center;justify-content:space-around;flex-direction:column;border-radius:2cqw;background:linear-gradient(110deg,#fff2,transparent 54%,#0003),var(--grain),var(--color);background-blend-mode:normal,soft-light,normal;box-shadow:inset 1px 2px 3px #ffffff80,inset 1px -3px 6px #000a,0 .7vw color-mix(in srgb,var(--color),black 55%),0 2vw 3vw #000b;--color:#56656d;margin-bottom:6vh;padding:1.1vw 0 1.5vw}
+.fx{width:min(72vw,107vh);height:min(44vh,35vw);container-type:inline-size;position:relative;display:flex;align-items:center;justify-content:space-around;flex-direction:column;border-radius:2cqw;background:linear-gradient(110deg,#fff2,transparent 54%,#0003),var(--grain),var(--color);background-blend-mode:normal,soft-light,normal;box-shadow:inset 1px 2px 3px #ffffff80,inset 1px -3px 6px #000a,0 .7vw color-mix(in srgb,var(--color),black 55%),0 1.1vw .65vw #100803a8,.55vw 2.1vw 2.5vw #0a0605c7;--color:#56656d;margin-bottom:6vh;padding:1.1vw 0 1.5vw}
 .fx1{--color:#a13927}.fx4{--color:#2d6c74}.fx5{--color:#a97634}.fx6{--color:#495477}
 .fxname{font:italic 900 clamp(26px,3vw,56px) Helvetica;text-shadow:0 2px 1px #0006;letter-spacing:-.045em;text-transform:uppercase}
 .fx .screw{width:1.2cqw}.fx .knobs{height:auto;width:94%}.fx .dial{transform:scale(1.4)}
