@@ -4,8 +4,8 @@
 <key>CFBundleIdentifier</key><string>local.mythr.studio</string>
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIconFile</key><string>Studio</string>
-<key>CFBundleVersion</key><string>17</string>
-<key>CFBundleShortVersionString</key><string>0.6.4</string>
+<key>CFBundleVersion</key><string>18</string>
+<key>CFBundleShortVersionString</key><string>0.6.5</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSMIDIUsageDescription</key><string>THR30II 앰프의 톤을 읽고 조절합니다.</string></dict></plist>

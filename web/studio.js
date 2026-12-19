@@ -59,7 +59,7 @@ function render(){
   hero=amplifier(a)
  }else if(s===3){
   picker=`<div class="banks">${button('cabs','캐비닛 목록','Cabinet '+icon('ChevronDown',14))}</div><div class="chooser">${ib('left','이전 캐비닛','ChevronLeft')}${button('cabs','캐비닛 선택',title(3))}${ib('right','다음 캐비닛','ChevronRight')}</div><div class="reference"><small>REFERENCE</small>${cabs[cab()][1]}</div>`
-  hero=`<section class="cabview">${speaker(cab())}<div class="cablist">${cabButtons()}</div></section>`
+  hero=`<section class="cabview"><div class="rig"><div class="pair">${amplifier(a,true)}${speaker(cab())}</div></div><div class="cablist">${cabButtons()}</div></section>`
  }else{
   const options=Object.keys(effects[s])
   picker=`<div class="banks">${button('toggle'+s,'이펙트 켜기 / 끄기',icon('Power',15)+(enabled(s)?'Enabled':'Bypass'),enabled(s)?'active':'')}</div><div class="chooser">${options.length>1?ib('left','이전 모델','ChevronLeft'):''}${title(s)}${options.length>1?ib('right','다음 모델','ChevronRight'):''}</div><div class="reference"><small>EFFECT</small>${pages[s]}</div>`
@@ -102,12 +102,17 @@ function fascia(a){
  if(a.design==='subway')return '<div class="vents"></div>'+badge+'<div class="statusLeds"></div>'
  return badge
 }
-function amplifier(a){
+function amplifier(a,preview=false){
  const [power,inputs]=hardware(a)
- return `<section class="stack ${a.skin} ${a.design}"><div class="handle"><i></i></div>
+ const style='stack '+a.skin+' '+a.design
+ // CAB shows the amp's actual controls, but the whole miniature opens AMP.
+ const knobs=ampKnobs.map(k=>preview?'<div class="miniDial">'+dialFace(k,group(2)[k])+'</div>':knob(k)).join('')
+ const head=`<div class="handle"><i></i></div>
  <div class="head"><div class="trim"><div class="grille">${fascia(a)}</div>
- <div class="face">${screws()}${power}<div class="knobs">${ampKnobs.map(knob).join('')}</div>${inputs}</div></div>${corners}</div>
- <div class="feet"></div>${speaker(cab())}</section>`
+ <div class="face">${screws()}${power}<div class="knobs">${knobs}</div>${inputs}</div></div>${corners}</div>
+ <div class="feet"></div>`
+ if(preview)return button('ampHead',a.bank+' '+a.channel+' · 앰프 열기',head,style)
+ return `<section class="${style}">${head}${speaker(cab())}</section>`
 }
 const labels={Drive:'Gain',Mid:'Middle','@wetDry':'Mix',PreDelay:'Pre Delay',Pre:'Pre Delay',Thresh:'Threshold',Freq:'Rate'}
 const norm=(k,v)=>k==='Thresh'?1+v/96:v
@@ -123,9 +128,12 @@ function display(k,v,fine=false){
  const n=dialTicks(k,v,fine)/(fine?100:10)
  return n.toFixed(fine?2:1)+(k==='Thresh'?' dB':'')
 }
+function dialFace(k,value){
+ return `<div class="scale" style="--deg:${norm(k,value)*280-140}deg">${Array.from({length:11},(_,i)=>`<span style="--angle:${i*28-140}deg"><b>${i}</b></span>`).join('')}<div class="wheel"><div class="cap"></div><i></i></div></div><label>${labels[k]||k}</label>`
+}
 function knob(k){
  const value=group(screen)[k],v=norm(k,value),label=labels[k]||k
- return `<div class="dial" data-key="${k}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v*10}" aria-valuetext="${display(k,value)}" style="--deg:${v*280-140}deg"><div class="scale">${Array.from({length:11},(_,i)=>`<span style="--angle:${i*28-140}deg"><b>${i}</b></span>`).join('')}<div class="wheel"><div class="cap"></div><i></i></div></div><label>${label}</label><output>${display(k,value)}</output></div>`
+ return `<div class="dial" data-key="${k}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v*10}" aria-valuetext="${display(k,value)}">${dialFace(k,value)}<output>${display(k,value)}</output></div>`
 }
 function cabButtons(){return cabs.map(([name],i)=>button('cab'+i,name,name+(i===cab()?icon('Check',13):''),i===cab()?'active':'')).join('')}
 const modal=$('dialog')
@@ -453,7 +461,7 @@ async function read(automatic=false){
 }
 const actions={
  close:()=>modal.close(),continue:()=>{modal.close();return continuation()},
- presets:library,assign:assignment,
+ presets:library,assign:assignment,ampHead:()=>dispatch('page2'),
  open:async()=>{modal.close();const text=await native('open');if(text)return selectPreset(validate(JSON.parse(text)))},
  export:async()=>{if(await native('export',{name:tone.data.meta.name,data:json(tone,null,2)}))toast('THR Remote 프리셋 파일로 내보냈습니다.')},
  save:()=>{
@@ -538,7 +546,7 @@ function updateReadout(d,fine){
 function setKnob(d,value,fine=false){
  const k=d.dataset.key,v=norm(k,value)
  group(screen)[k]=value
- d.style.setProperty('--deg',v*280-140+'deg')
+ d.querySelector('.scale').style.setProperty('--deg',v*280-140+'deg')
  d.setAttribute('aria-valuenow',v*10)
  updateReadout(d,fine)
 }

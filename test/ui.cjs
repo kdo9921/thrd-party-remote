@@ -63,7 +63,11 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await shot('Preview')
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
+ const ampSnapshot=await page.evaluate(()=>({tone:json(tone),writes:window.adjustCount}))
  await click('page3');await shot('Cab')
+ await click('ampHead')
+ assert.ok(await page.evaluate(before=>screen===2&&json(tone)===before.tone&&window.adjustCount===before.writes,ampSnapshot))
+ await click('page3')
  // Hold one write open and click through the same coordinates as a user.
  const hold=()=>page.evaluate(()=>{window.holdAdjust=true})
  const finish=async()=>{
@@ -387,10 +391,26 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
         Math.abs(c.head.bottom-b.head.bottom)>1||Math.abs(c.panel.width-b.panel.width)>1)
        problems.push('Plexi finish or proportions')
      screen=3
+     for(const a of amps){
+       group(2)['@asset']=a.id
+       group(3).SpkSimType=0
+       render()
+       const head=$('.cabview .stack.'+a.design)
+       const scales=all('.miniDial .scale')
+       if(!head||!exposed(head)||head.querySelector('.badge').textContent!==a.badge||
+          scales.length!==5||!scales.every((el,i)=>el.style.getPropertyValue('--deg')===group(2)[ampKnobs[i]]*280-140+'deg'))
+        problems.push(a.id+' cabinet head')
+     }
+     group(2)['@asset']=amps[2].id
      cabs.forEach(([name],i)=>{
        group(3).SpkSimType=i
        render()
        const cabinet=$('.cabview .speaker,.cabview .noCab')
+       const head=$('.cabview .head').getBoundingClientRect()
+       const box=cabinet.getBoundingClientRect(),stage=$('.stage').getBoundingClientRect()
+       if(head.top<stage.top||box.bottom>stage.bottom||head.bottom>box.top||box.top-head.bottom>10||
+          Math.abs(head.x+head.width/2-box.x-box.width/2)>1||!exposed($('.cabview .stack')))
+         problems.push(name+' rig layout')
        if(brands.test(cabinet.textContent)||!$('.reference').textContent.includes(cabs[i][1]))problems.push(name+' reference')
        if(!cabinet||!exposed(cabinet)||all('.cabview .cloth b').length!==(parseInt(name.split(' ').pop())||0)
           ||!all('.cabview .cablist button').every(exposed))problems.push(name)
@@ -413,6 +433,6 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.equal(await page.locator('.list .pick').count(),0)
  assert.equal(await page.locator('.tabs .active small').textContent(),'0')
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 17 cabinet settings, busy overlay, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

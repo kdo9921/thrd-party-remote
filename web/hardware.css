@@ -246,7 +246,26 @@
  --edge:#1d1c1b;--rim:#d1c6ae;--grill:#302e2c;--weave:var(--thread);
  width:104%;left:-2%;padding:3%;container-type:inline-size;filter:drop-shadow(0 .6cqw 1.2cqw #000a)
 }
-.cabview .speaker,.cabview .noCab{flex:0 0 45%;left:auto;padding:1.5%}
+/* Fit the whole rig to the available stage. The head and cabinet each
+   keep their own inline-size container so the detailed AMP view is unchanged. */
+.rig{flex:0 0 45%;height:100%;container-type:size;display:grid;place-items:center;grid-template-columns:100%}
+.pair{position:relative;width:min(100cqw,71cqh);padding-top:3%;isolation:isolate}
+.pair:has(.n2){width:min(100cqw,86cqh)}
+.pair:has(.n1){width:min(90cqw,79cqh)}
+.pair:has(.noCab){width:98%}
+.pair:before{content:"";position:absolute;bottom:-2%;left:-12%;width:124%;height:10%;background:radial-gradient(ellipse,#000 15%,#0009 42%,transparent 70%);z-index:-1}
+.pair .stack{position:relative;top:auto;display:block;width:96%;height:auto;margin:auto;filter:drop-shadow(0 4px 5px #0009);z-index:1}
+.pair .stack:before{pointer-events:none;inset:-40% -18% 0;background:radial-gradient(ellipse closest-side,#ffe1b52e,transparent)}
+.pair .stack:hover:not(:disabled){background:none;filter:brightness(1.1) drop-shadow(0 4px 5px #000b)}
+.pair .stack .badge{text-shadow:0 .26cqw #0008,0 .52cqw .5cqw #0009}
+.pair .stack .switches,.pair .stack .sockets{font-size:.8cqw}
+.miniDial{display:grid;justify-items:center;gap:.4cqw}
+.miniDial label{font:800 1cqw/1 Helvetica,sans-serif;text-transform:uppercase;pointer-events:none}
+.miniDial .scale span{line-height:0}
+.miniDial .scale span b{visibility:hidden}
+.miniDial .scale span:after{width:2%;height:6%}
+.pair .speaker{width:100%;left:auto;padding:3.3%}
+.pair .speaker:after{content:"";position:absolute;z-index:-1;bottom:-1.4cqw;left:6%;right:6%;height:2cqw;background:linear-gradient(90deg,#090909 0 9%,transparent 9% 91%,#090909 91%);border-radius:.5cqw}
 .cloth{
  position:relative;display:grid;grid-template-columns:repeat(2,1fr);place-items:center;
  aspect-ratio:1.04;background:var(--grill);border-radius:1cqw;
@@ -260,7 +279,6 @@
 .n2 .cloth{aspect-ratio:1.8}
 .n1 .cloth{grid-template-columns:1fr;aspect-ratio:1.25}
 .n1 .cloth b{width:73%}
-.cabview .n1{flex-basis:37%;margin-inline:4%}
 .cab0 .cloth{background:linear-gradient(#444446,#292727 49%,#191919 51%,#222)}
 .cab0 .cloth b{opacity:.55}
 .cab0 .cloth span{font-size:12cqw;top:31%}
@@ -314,4 +332,4 @@
 .stack .cab5 .cloth span:before{display:none}
 .stack .noCab{display:none}
 .stack:has(.noCab){top:15%}
-.cabview .noCab{display:grid;place-items:center;aspect-ratio:1.2;border:1px dashed #ffffff32;border-radius:1.5cqw;color:#cdc6bc;background:#07070755;letter-spacing:.15em;text-transform:uppercase}
+.cabview .noCab{display:grid;place-items:center;height:clamp(52px,9vh,84px);font-size:12px;border:1px dashed #ffffff32;border-radius:1.5cqw;color:#cdc6bc;background:#07070755;letter-spacing:.15em;text-transform:uppercase}
