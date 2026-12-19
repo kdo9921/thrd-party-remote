@@ -223,13 +223,43 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  // Four catalogs, model search, navigation, and USER MEMORY use a simulated amp.
  assert.ok(await page.evaluate(()=>artist.length===24&&sheet.length===191&&
   [...factory,...artist,...sheet].every(p=>sameTone(p,fromDevice(fields(p))))))
- await click('presets');await click('tab1')
+ await click('presets')
+ for(const [tab,count] of [[0,41],[1,24],[2,191],[3,0]]){
+  await click('tab'+tab)
+  assert.equal(await page.locator('.list button').count(),count)
+  assert.ok(await page.evaluate(()=>all('.list section').every((section,i,sections)=>{
+   const heading=section.querySelector('h3')
+   const order=el=>ampOrder.findIndex(a=>el.querySelector('h3').textContent.startsWith(a.channel+a.bank))
+   return order(section)>=0&&(!i||order(section)>order(sections[i-1]))&&
+    section.querySelectorAll('button').length===Number(heading.querySelector('small').textContent)
+  })))
+ }
+ await click('tab2');await click('channel3')
+ assert.deepEqual(await page.locator('.list h3 strong').allTextContents(),['Classic','Boutique','Modern'])
+ await shot('LeadGroups')
+ await click('family2')
+ assert.equal(await page.locator('.list h3').count(),1)
+ assert.ok(await page.evaluate(()=>$('.list h3').textContent.startsWith('LeadBoutique')))
+ await page.fill('dialog input','no-such-preset')
+ assert.equal(await page.locator('.list button').count(),0)
+ await page.fill('dialog input','')
+ await click('channel1')
+ assert.ok(await page.evaluate(()=>$('.families .active').dataset.act==='family0'&&all('.list h3').every(h=>h.textContent.startsWith('Clean'))))
+ await click('tab1')
  assert.equal(await page.locator('.list button span').count(),0)
  await shot('Artist')
  await page.fill('dialog input','Novelbright')
  assert.equal(await page.locator('.list button').count(),3)
  await click('artist2');await click('continue')
  await click('next')
+ assert.ok(await page.evaluate(()=>json(tone)===json(artist[4])))
+ await click('next')
+ await click('presets')
+ assert.equal(await page.locator('.search input').inputValue(),'Novelbright')
+ await click('channel2');await click('family1')
+ assert.equal(await page.locator('.list button').count(),1)
+ await click('artist3')
+ await click('prev')
  assert.ok(await page.evaluate(()=>currentTab===1&&json(tone)===json(artist[3])))
  await click('assign')
  await shot('Assign')
@@ -297,6 +327,6 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    assert.deepEqual(failures,[])
  }
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 sheet presets, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 sheet presets, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

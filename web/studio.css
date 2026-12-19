@@ -148,14 +148,31 @@ header{gap:clamp(10px,1.5vw,28px);padding-inline:2.3vw}
 .memory button:hover:not(:disabled){border-color:#8c8a88}
 .memory .active,.slots strong{color:#28221b;background:var(--orange);box-shadow:0 0 9px #ffa55b30}
 .memory .assign{grid-area:2/6;color:var(--orange);padding:0 8px;margin-left:2px;font-size:11px}
-dialog.library{width:650px}
+dialog.library{width:min(824px,94vw)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#17181a;padding:4px;border-radius:8px;margin-bottom:14px}
 .tabs button{font-size:13px;font-weight:600;color:#b8b8b8}
 .tabs small{font:11px ui-monospace,monospace}
 .tabs .active{background:#393330;color:var(--orange);box-shadow:0 1px 4px #0006}
 .tabs .active small{color:inherit}
-.library .list{height:min(52vh,470px)}
-.library .list button,.slots .list button{height:45px;gap:12px}
+.catalog{margin-top:16px;display:grid;grid-template-columns:164px minmax(0,1fr);gap:18px;height:clamp(292px,calc(87vh - 218px),506px)}
+.channels{display:grid;grid-template-rows:repeat(9,1fr);gap:3px;max-height:395px;padding-right:13px;border-right:1px solid var(--line)}
+.channels button,.families button{height:100%;min-height:0;font-size:13px;font-weight:550}
+.channels button{padding:0 12px;justify-content:space-between}
+.catalog nav small{font:11px ui-monospace,monospace;color:#aaa}
+.catalog nav button.active{background:#40342b;color:var(--orange)}
+.catalog nav .active small{color:inherit}
+.catalog>section{display:grid;grid-template-rows:34px minmax(0,1fr);min-height:0}
+.families{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px;border-radius:7px;background:#17181a}
+.library .list{height:auto;margin:6px 0 0;scroll-padding-top:34px}
+.library .list h3{position:sticky;top:0;z-index:1;margin:0;display:flex;align-items:center;gap:8px;height:32px;background:#222326;color:var(--orange);font-size:13px}
+.library .list h3 svg{color:#918980}
+.library .list h3 strong{color:#eeeae4;font-weight:550}
+.library .list h3 small{width:auto;font-size:11px;font-weight:400}
+.library .list h3:after{content:"";height:1px;background:var(--line);flex:1;margin-left:4px}
+.library .list button{margin:0 0 4px}
+.library .list button small{width:auto}
+.library .list section+section{margin-top:10px}
+.library .list button,.slots .list button{height:41px;gap:12px}
 .list b{font-weight:550;flex:1}
 .list span{font-size:11px;color:#e8bb90;flex-shrink:0}
 .list small{width:118px;text-align:right}

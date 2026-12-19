@@ -140,22 +140,66 @@ function memoryBar(){
  })
  return '<div class="memory"><small>USER MEMORY</small>'+slots.join('')+button('assign','현재 톤을 본체에 할당','할당','assign',!ready)+'</div>'
 }
+const allPresets={channel:0,family:0,query:''}
+let activeFilter=allPresets,browseFilter=allPresets
+const ampOrder=channels.flatMap(channel=>banks.map(bank=>amps.find(a=>a.channel===channel&&a.bank===bank)))
+function presetGroups(tab,filter){
+ const [,,list,rows]=banksOfPresets()[tab]
+ const terms=filter.query.trim().toLowerCase().split(/\s+/)
+ const buckets=new Map(ampOrder.map(a=>[a,[]]))
+ list.forEach((p,i)=>{
+  const a=model(p),name=p.data.meta.name,cabinet=cabs[p.data.tone[groups[3]].SpkSimType][0]
+  const note=rows?.[i][9]||''
+  const text=[name,a.channel,a.bank,a.ref,a.badge,cabinet,note].join(' ').toLowerCase()
+  if(terms.every(q=>text.includes(q)))buckets.get(a).push({p,i,name,cabinet,note})
+ })
+ const found=[...buckets].filter(([,items])=>items.length)
+ const inChannel=found.filter(([a])=>!filter.channel||a.channel===channels[filter.channel-1])
+ const visible=inChannel.filter(([a])=>!filter.family||a.bank===banks[filter.family-1])
+ return {found,inChannel,visible}
+}
 function library(tab=currentTab){
  const sections=banksOfPresets()
+ browseFilter=tab===currentTab?activeFilter:allPresets
  show('프리셋',`<div class="tabs">${sections.map(([,label,list],i)=>button('tab'+i,label,label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
- <div class="search">${icon('Search')}<input type="search" placeholder="이름, 앰프 또는 캐비닛 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div><div class="list"></div>`,'library')
- const [id,,list,rows]=sections[tab]
- const filter=()=>{
-  const q=$('input').value.trim().toLowerCase()
-  $('.list').innerHTML=list.map((p,i)=>{
-   const a=model(p),n=p.data.meta.name,c=cabs[p.data.tone[groups[3]].SpkSimType][0]
-   const note=rows?.[i][9]||''
-   if(![n,a.bank,a.channel,a.ref,a.badge,c,note].join(' ').toLowerCase().includes(q))return ''
-   return button(id+i,esc(n)+' · '+c,'<b>'+esc(n)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+a.bank+' '+a.channel+'</small>',json(p)===json(origin)?'active':'')
+ <div class="search">${icon('Search')}<input type="search" placeholder="이름, 앰프 또는 캐비닛 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div>
+ <div class="catalog"><nav class="channels" aria-label="앰프 종류"></nav><section><nav class="families" aria-label="앰프 계열"></nav><div class="list"></div></section></div>`,'library')
+ const [id,,list]=sections[tab]
+ const input=$('.search input')
+ input.value=browseFilter.query
+ function choices(type,labels,groups,key){
+  return ['전체',...labels].map((label,i)=>{
+   const count=groups.reduce((sum,[a,items])=>sum+(!i||a[key]===label?items.length:0),0)
+   const active=i===browseFilter[type]
+   return button(type+i,label+' '+count+'개',label+'<small>'+count+'</small>',active?'active':'',!count&&!active&&i!==0)
+  }).join('')
+ }
+ function filter(change){
+  browseFilter={...browseFilter,...change}
+  const {found,inChannel,visible}=presetGroups(tab,browseFilter)
+  $('.channels').innerHTML=choices('channel',channels,found,'channel')
+  $('.families').innerHTML=choices('family',banks,inChannel,'bank')
+  $('.list').innerHTML=visible.map(([a,items])=>{
+   const heading=`<h3>${a.channel}${icon('ChevronRight',12)}<strong>${a.bank}</strong><small>${items.length}</small></h3>`
+   const buttons=items.map(({p,i,name,cabinet,note})=>button(id+i,esc(name)+' · '+a.channel+' · '+a.bank+' · '+cabinet,
+    '<b>'+esc(name)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+cabinet+'</small>',json(p)===json(origin)?'active':'')).join('')
+   return '<section>'+heading+buttons+'</section>'
   }).join('')||'<p>'+(!list.length?'디스켓 버튼으로 현재 톤을 저장하면 여기에 표시됩니다.':'검색 결과가 없습니다.')+'</p>'
   $('.list').scrollTop=0
  }
- $('input').oninput=filter;filter();$('input').focus()
+ for(const type of ['channel','family']){
+  const nav=$(type==='channel'?'.channels':'.families')
+  nav.onclick=e=>{
+   const btn=e.target.closest('button')
+   if(!btn||btn.disabled)return
+   e.stopPropagation()
+   const index=Number(btn.dataset.act.slice(type.length))
+   filter(type==='channel'?{channel:index,family:0}:{family:index})
+   nav.querySelector('.active').focus({preventScroll:true})
+  }
+ }
+ input.oninput=()=>filter({query:input.value})
+ filter({});input.focus()
  if(tab===currentTab)$('.list .active')?.scrollIntoView({block:'nearest'})
 }
 function memoryAction(fn){
@@ -221,10 +265,10 @@ function loadPreset(p){
  origin=copy(p);tone=copy(p);undo=[];redo=[];other=null;side=0
  render()
 }
-function selectPreset(p,tab=currentTab){
+function selectPreset(p,tab=currentTab,filter=allPresets){
  modal.close()
  const go=()=>{
-  currentTab=tab;selectedSlot=-1
+  currentTab=tab;activeFilter=filter;selectedSlot=-1
   loadPreset(p)
   return send()
  }
@@ -353,7 +397,7 @@ const actions={
    const save=async()=>{
      const list=[next,...local.filter(p=>p.data.meta.name!==name)]
      await native('save',{data:json(list)})
-     local=list;currentTab=3;tone=next;origin=copy(next);undo=[];redo=[];
+     local=list;currentTab=3;activeFilter=allPresets;tone=next;origin=copy(next);undo=[];redo=[];
      toast('내 프리셋에 저장했습니다.');render()
    }
    modal.close()
@@ -376,10 +420,10 @@ function swap(n){
  const old=tone;tone=other||copy(origin);other=old;side=n;undo=[];redo=[];render();return send()
 }
 function step(d){
- const list=banksOfPresets()[currentTab][2]
+ const list=presetGroups(currentTab,activeFilter).visible.flatMap(([,items])=>items.map(item=>item.p))
  if(!list.length)return
  const i=list.findIndex(p=>json(p)===json(origin))
- return selectPreset(list[i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length])
+ return selectPreset(list[i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length],currentTab,activeFilter)
 }
 function cycle(d){
  if(screen===2)return dispatch('model'+((amp().index&~7)+((amp().index+d+8)%8)))
@@ -396,7 +440,7 @@ async function dispatch(action){
   if(type==='slot')return chooseSlot(n)
   modal.close()
   const tab=banksOfPresets().findIndex(([id])=>id===type)
-  if(tab>=0)return await selectPreset(banksOfPresets()[tab][2][n],tab)
+  if(tab>=0)return await selectPreset(banksOfPresets()[tab][2][n],tab,browseFilter)
   switch(type){
    case 'page':screen=n;render();break
    case 'recall':return await recall(n)
