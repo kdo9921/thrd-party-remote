@@ -20,7 +20,7 @@ const marks=[
 let factory=[],local=[],tone,origin,undo=[],redo=[],screen=2,side=0,other,port=false,ready=false,connecting=false,working=false,timer,drag,readback,warning="",retryTimer,checking=false,epoch=0
 const group=i=>tone.data.tone[groups[i]],amp=()=>model(tone),cab=()=>group(3).SpkSimType
 const dirty=()=>json(tone)!==json(origin)
-const pending=()=>dirty()||!!other&&json(other)!==json(origin)&&!local.concat(factory).some(p=>json(p)===json(other))
+const pending=()=>dirty()||!!other&&json(other)!==json(origin)&&!local.concat(factory,artist,sheet,memory).some(p=>json(p)===json(other))
 const highlight=()=>native('dirty',{value:pending()})
 const title=i=>i===2?amp().channel:i===3?cabs[cab()][0]:effects[i][group(i)['@asset']][0]
 const enabled=i=>i===2||i===3&&cab()!==16||group(i)['@enabled']
@@ -37,6 +37,7 @@ function connection(){
 function header(){
  $('header').innerHTML=`<div class="brand"><strong>THR</strong><span>REMOTE</span></div>
  <div class="rack">${ib('prev','이전 프리셋','ChevronLeft')}${button('presets','프리셋 라이브러리',icon('Library')+'<b>'+esc(tone.data.meta.name)+(dirty()?' *':'')+'</b>'+icon('ChevronDown',15),'preset')}${ib('next','다음 프리셋','ChevronRight')}</div>
+ ${memoryBar()}
  <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>
  ${ib('undo','실행 취소','Undo2','',!undo.length)}${ib('redo','다시 실행','Redo2','',!redo.length)}<em></em>
  <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div></div>
@@ -123,19 +124,93 @@ function show(title,html,cls=''){
  modal.innerHTML='<h2>'+title+ib('close','닫기','X')+'</h2>'+html
  if(!modal.open)modal.showModal()
 }
-function library(){
- show('프리셋',`<div class="search">${icon('Search')}<input type="search" placeholder="이름 또는 앰프 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div><div class="list"></div>`,'library')
+const banksOfPresets=()=>[
+ ['factory','기본 내장',factory],
+ ['artist','아티스트',artist],
+ ['sheet','엑셀',sheet,sheetRows],
+ ['local','사용자',local]
+]
+const artist=artistRows.map(decodePreset),sheet=sheetRows.map(decodePreset)
+let currentTab=0,memory=[],selectedSlot=-1
+function memoryBar(){
+ const slots=Array.from({length:5},(_,i)=>{
+  const preset=memory[i],name=preset?.data.meta.name
+  const selected=ready&&preset&&sameTone(tone,preset)&&(selectedSlot===i||selectedSlot<0&&tone.data.meta.name===name)
+  return button('recall'+i,'USER MEMORY '+(i+1)+(name?' · '+esc(name):' 불러오기'),i+1,selected?'active':'',!ready)
+ })
+ return '<div class="memory"><small>USER MEMORY</small>'+slots.join('')+button('assign','현재 톤을 본체에 할당','할당','assign',!ready)+'</div>'
+}
+function library(tab=currentTab){
+ const sections=banksOfPresets()
+ show('프리셋',`<div class="tabs">${sections.map(([,label,list],i)=>button('tab'+i,label,label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
+ <div class="search">${icon('Search')}<input type="search" placeholder="이름, 앰프 또는 캐비닛 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div><div class="list"></div>`,'library')
+ const [id,,list,rows]=sections[tab]
  const filter=()=>{
-  let q=$('input').value.toLowerCase()
-  $('.list').innerHTML=[['내 프리셋',local],['THR Factory',factory]].map(([name,list],k)=>{
-   let items=list.map((p,i)=>{
-    let a=model(p),n=p.data.meta.name
-    return (n+' '+a.bank+' '+a.channel+' '+a.ref).toLowerCase().includes(q)?button((k?'factory':'local')+i,esc(n),'<b>'+esc(n)+'</b><small>'+a.bank+' '+a.channel+'</small>',json(p)===json(origin)?'active':''):''
-   }).join('')
-   return items?'<h4>'+name+'</h4>'+items:''
-  }).join('')||'<p>해당하는 프리셋이 없습니다.</p>'
+  const q=$('input').value.trim().toLowerCase()
+  $('.list').innerHTML=list.map((p,i)=>{
+   const a=model(p),n=p.data.meta.name,c=cabs[p.data.tone[groups[3]].SpkSimType][0]
+   const note=rows?.[i][9]||''
+   if(![n,a.bank,a.channel,a.ref,a.badge,c,note].join(' ').toLowerCase().includes(q))return ''
+   return button(id+i,esc(n)+' · '+c,'<b>'+esc(n)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+a.bank+' '+a.channel+'</small>',json(p)===json(origin)?'active':'')
+  }).join('')||'<p>'+(!list.length?'디스켓 버튼으로 현재 톤을 저장하면 여기에 표시됩니다.':'검색 결과가 없습니다.')+'</p>'
+  $('.list').scrollTop=0
  }
  $('input').oninput=filter;filter();$('input').focus()
+ if(tab===currentTab)$('.list .active')?.scrollIntoView({block:'nearest'})
+}
+function memoryAction(fn){
+ if(!ready)return error('본체를 연결하고 다시 시도하세요.')
+ epoch++
+ return run(async()=>{
+  try{await fn()}
+  catch(e){interrupted(e);error(e)}
+ })
+}
+function recall(slot){
+ const go=()=>memoryAction(async()=>{
+  readback=await native('recall',{slot})
+  const p=fromDevice(readback)
+  memory[slot]=p
+  selectedSlot=slot
+  loadPreset(p)
+ })
+ if(pending())return confirmBox('저장하지 않은 A/B 편집을 버리고 본체 '+(slot+1)+'번을 불러올까요?','불러오기',go)
+ return go()
+}
+function assignment(){
+ return memoryAction(async()=>{
+  memory=(await native('memories')).map(fromDevice)
+  header()
+  show('본체에 할당',`<label>저장할 톤 이름<input maxlength="63" value="${esc(tone.data.meta.name)}"></label>
+    <p>USER MEMORY</p><div class="list">${memory.map((p,i)=>{
+     const n=esc(p.data.meta.name),a=model(p)
+     return button('slot'+i,(i+1)+'번 · '+n,'<strong>'+(i+1)+'</strong><b>'+n+'</b><small>'+a.bank+' '+a.channel+'</small>')
+    }).join('')}</div>`,'slots')
+ })
+}
+function chooseSlot(slot){
+ if(!ready||!memory[slot]){
+  modal.close()
+  return error('메모리를 다시 읽은 뒤 할당하세요.')
+ }
+ const name=$('dialog input').value.trim()
+ if(!name||new TextEncoder().encode(name).length>63){
+  $('dialog p').textContent='이름은 1~63바이트까지 입력할 수 있습니다.'
+  $('dialog input').focus()
+  return
+ }
+ const backup=memory[slot]
+ const target=fields(tone)
+ confirmBox(`본체 <b>${slot+1}번</b>의 “${esc(backup.data.meta.name)}”을<br>“${esc(name)}”으로 바꿀까요?<br><small>기존 톤은 Mac에 .thrl6p 파일로 백업합니다.</small>`,'덮어쓰기',()=>memoryAction(async()=>{
+  await native('assign',{slot,name,target,backup:json(backup),confirmed:true})
+  const saved=copy(tone)
+  saved.data.meta.name=name
+  memory[slot]=saved
+  selectedSlot=slot
+  tone=copy(saved);origin=copy(saved)
+  render()
+  toast('본체 '+(slot+1)+'번에 저장했습니다.')
+ }))
 }
 let continuation
 function confirmBox(msg,label,fn){
@@ -146,9 +221,10 @@ function loadPreset(p){
  origin=copy(p);tone=copy(p);undo=[];redo=[];other=null;side=0
  render()
 }
-function selectPreset(p){
+function selectPreset(p,tab=currentTab){
  modal.close()
  const go=()=>{
+  currentTab=tab;selectedSlot=-1
   loadPreset(p)
   return send()
  }
@@ -217,6 +293,7 @@ function retry(delay=900){
 }
 function interrupted(e){
  ready=false
+ memory=[];selectedSlot=-1
  warning=String(e?.message||e||'연결을 확인하고 있습니다.')
  header()
  retry()
@@ -238,13 +315,20 @@ async function read(automatic=false){
   port=ready=true;warning=''
   // Reconcile from the amp. Never send a pending edit on reconnect.
   if(automatic&&(readback||pending()||other||undo.length||redo.length)){
-   if(!sameTone(tone,p)){
+   if(!sameTone(tone,p)||readback&&raw.name!==readback.name){
+    selectedSlot=-1
     remember(tone)
     tone=p
     render()
    }
   }else loadPreset(p)
+  const firstRead=!readback||!memory.length
   readback=raw
+  // Slot names are optional. Losing a preview must not block live editing.
+  if(firstRead)try{
+   const slots=(await native('memories')).map(fromDevice)
+   if(ticket===epoch)memory=slots
+  }catch{if(ticket===epoch)memory=[]}
   $('#notice').className=''
  }catch(e){
   interrupted(e)
@@ -254,7 +338,7 @@ async function read(automatic=false){
 }
 const actions={
  close:()=>modal.close(),continue:()=>{modal.close();return continuation()},
- presets:library,
+ presets:library,assign:assignment,
  open:async()=>{modal.close();const text=await native('open');if(text)return selectPreset(validate(JSON.parse(text)))},
  export:async()=>{if(await native('export',{name:tone.data.meta.name,data:json(tone,null,2)}))toast('THR Remote 프리셋 파일로 내보냈습니다.')},
  save:()=>{
@@ -269,7 +353,7 @@ const actions={
    const save=async()=>{
      const list=[next,...local.filter(p=>p.data.meta.name!==name)]
      await native('save',{data:json(list)})
-     local=list;tone=next;origin=copy(next);undo=[];redo=[];
+     local=list;currentTab=3;tone=next;origin=copy(next);undo=[];redo=[];
      toast('내 프리셋에 저장했습니다.');render()
    }
    modal.close()
@@ -292,7 +376,7 @@ function swap(n){
  const old=tone;tone=other||copy(origin);other=old;side=n;undo=[];redo=[];render();return send()
 }
 function step(d){
- const list=local.concat(factory)
+ const list=banksOfPresets()[currentTab][2]
  if(!list.length)return
  const i=list.findIndex(p=>json(p)===json(origin))
  return selectPreset(list[i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length])
@@ -308,11 +392,14 @@ async function dispatch(action){
   if(action.startsWith('page'))$('#notice').className=''
   if(Object.hasOwn(actions,action))return await actions[action]()
   const [,type,index]=action.match(/^(\D+)(\d+)$/),n=Number(index)
+  if(type==='tab')return library(n)
+  if(type==='slot')return chooseSlot(n)
   modal.close()
+  const tab=banksOfPresets().findIndex(([id])=>id===type)
+  if(tab>=0)return await selectPreset(banksOfPresets()[tab][2][n],tab)
   switch(type){
    case 'page':screen=n;render();break
-   case 'factory':return await selectPreset(factory[n])
-   case 'local':return await selectPreset(local[n])
+   case 'recall':return await recall(n)
    case 'bank':case 'model':await change(()=>group(2)['@asset']=amps[type==='bank'?n*8+amp().index%8:n].id);break
    case 'cab':await change(()=>group(3).SpkSimType=n);break
    case 'fx':await change(()=>chooseFX(n));break
@@ -401,7 +488,10 @@ async function poll(){
 async function start(){
  const data=await native('init')
  for(const text of data.factory){try{factory.push(validate(JSON.parse(text)))}catch(e){console.warn(e)}}
+ const installed=new Set(factory.map(p=>p.data.meta.name.toLowerCase()))
+ for(const row of fallbackRows)if(!installed.has(row[0].toLowerCase()))factory.push(decodePreset(row))
  local=JSON.parse(data.local).map(validate)
+ if(local.length)currentTab=3
  loadPreset(local[0]||factory.find(p=>p.data.meta.name==='Plexity')||factory[0]||starter())
  await poll()
  setInterval(poll,2000)

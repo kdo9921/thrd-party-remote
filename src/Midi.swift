@@ -9,6 +9,8 @@ enum LinkError: String, Error {
     case symbols = "앰프에서 파라미터 목록을 읽지 못했습니다. USB를 다시 연결해 주세요."
     case invalid = "현재 THR 톤의 형식이나 모델 정보를 확인할 수 없습니다."
     case changed = "앰프에서 설정이 바뀌었습니다."
+    case stale = "본체 톤 또는 메모리가 바뀌었습니다. 다시 확인하고 할당하세요."
+    case unconfirmed = "저장 결과를 확인하지 못했습니다. 본체 메모리를 다시 확인하세요."
     case rejected = "앰프가 설정 변경을 거부했습니다."
     case mismatch = "기기 반영 결과가 달라 현재 톤을 다시 읽습니다."
 }
@@ -25,7 +27,7 @@ final class Midi {
     private let lock = NSCondition()
     private var buffer = [UInt8](), replies = [[UInt8]]()
     private var receiving = false
-    private let header:[UInt8] = [0xf0,0,1,12,0x24,2,0x4d]
+    private static let header:[UInt8] = [0xf0,0,1,12,0x24,2,0x4d]
     static func label(_ port: MIDIEndpointRef) -> String {
         var name: Unmanaged<CFString>?
         MIDIObjectGetStringProperty(port, kMIDIPropertyDisplayName, &name)
@@ -76,7 +78,7 @@ final class Midi {
             else if !buffer.isEmpty {
                 buffer.append(b)
                 if b == 0xf7 {
-                    if (buffer.starts(with:header) && buffer.count >= 15) ||
+                    if (buffer.starts(with:Self.header) && buffer.count >= 15) ||
                        (buffer.count==17 && buffer.starts(with:[0xf0,0x7e]) && buffer[3]==6 && buffer[4]==2) {
                         replies.append(buffer)
                         lock.signal()
@@ -97,10 +99,15 @@ final class Midi {
     }
     private var seq:UInt8=0
     private func frame(_ type:UInt8,_ words:[UInt32]) throws {
-        let bytes = words.flatMap { w in (0..<4).map {UInt8(truncatingIfNeeded:w >> (8*$0))} }
-        let end=UInt8(bytes.count-1)
-        var msg = header+[type,seq,0,end>>4,end&15]
+        try send(Self.packet(type,seq,0,Self.bytes(words)))
         seq=(seq+1)&127
+    }
+    static func bytes(_ words:[UInt32])->[UInt8] {
+        words.flatMap { w in (0..<4).map {UInt8(truncatingIfNeeded:w >> (8*$0))} }
+    }
+    private static func packet(_ type:UInt8,_ sequence:UInt8,_ index:UInt8,_ bytes:[UInt8])->[UInt8] {
+        let end=UInt8(bytes.count-1)
+        var msg = header+[type,sequence,index,end>>4,end&15]
         for i in stride(from:0,to:bytes.count,by:7) {
             var bucket:UInt8=0, block=[UInt8](repeating:0,count:7)
             for j in 0..<min(bytes.count-i,7) {
@@ -110,7 +117,34 @@ final class Midi {
             }
             msg += [bucket]+block
         }
-        try send(msg+[0xf7])
+        return msg+[0xf7]
+    }
+    // B-command 0x0D has its own sequence number. All continuations share
+    // the next one. 210 payload bytes fit in one 253-byte MIDI message.
+    static func memoryPackets(slot:UInt32,payload:[UInt8],sequence:UInt8)throws->[[UInt8]] {
+        guard slot<5,(128...4072).contains(payload.count) else {throw LinkError.invalid}
+        let size=UInt32(payload.count)
+        var frames=[packet(1,sequence,0,bytes([13,size+20,slot,size+12,0,1,0]))]
+        for i in stride(from:0,to:payload.count,by:210) {
+            let part=Array(payload[i..<min(i+210,payload.count)])
+            frames.append(packet(1,(sequence+1)&127,UInt8(i/210),part))
+        }
+        return frames
+    }
+    func upload(_ slot:UInt32,payload:[UInt8])throws {
+        let packets=try Self.memoryPackets(slot:slot,payload:payload,sequence:seq)
+        seq=(seq+2)&127
+        for packet in packets {
+            guard online else {throw LinkError.disconnected}
+            try send(packet)
+            Thread.sleep(forTimeInterval:0.02)
+        }
+        Thread.sleep(forTimeInterval:0.2)
+    }
+    func recall(_ slot:UInt32)throws {
+        guard slot<5,online else {throw LinkError.invalid}
+        try frame(1,[14,4,slot])
+        Thread.sleep(forTimeInterval:0.12)
     }
     private func start(){
         lock.lock()
@@ -130,7 +164,7 @@ final class Midi {
     }
     private func next(_ deadline:Date) throws -> (UInt8, UInt8, [UInt8]) {
         var b=try message(deadline)
-        while !b.starts(with:header) {b=try message(deadline)}
+        while !b.starts(with:Self.header) {b=try message(deadline)}
         guard b[10]<16,b[11]<16 else {throw LinkError.invalid}
         let n=Int(b[10])*16+Int(b[11])+1
         guard b.count == 13+8*((n+6)/7) else {throw LinkError.invalid}
@@ -210,8 +244,8 @@ final class Midi {
     func symbolData() throws -> [UInt8] {
         Array(try download(0,[3,0],limit:24576).dropFirst(8))
     }
-    func read() throws -> [UInt8] {
-        try download(1,[12,4,UInt32.max],limit:4096)
+    func read(_ slot:UInt32 = .max) throws -> [UInt8] {
+        try download(1,[12,4,slot],limit:4096)
     }
     func adjust(_ fields:[UInt32])throws{
         guard online else {throw LinkError.disconnected}
@@ -236,7 +270,9 @@ final class Device {
     private var midi:Midi?
     private var previous:Tone?
     private var symbols=[String]()
+    private var preview=[[UInt8]]()
     private func reset(){
+        preview=[]
         previous=nil
         midi=nil
         symbols=[]
@@ -293,6 +329,48 @@ final class Device {
         }
         throw LinkError.timeout
     }
+    func memories()throws->[Fields] {
+        preview=[]
+        guard let midi,midi.online,previous != nil else {throw LinkError.disconnected}
+        let slots=try (0..<5).map{try midi.read(UInt32($0))}
+        let list=try slots.map{try Tone($0,symbols:symbols).values}
+        preview=slots
+        return list
+    }
+
+    func recall(_ slot:UInt32)throws->Fields {
+        guard slot<5,let midi,midi.online,previous != nil else {throw LinkError.disconnected}
+        let stored=try Tone(midi.read(slot),symbols:symbols)
+        previous=nil
+        preview=[]
+        try midi.recall(slot)
+        let current=try Self.confirmed(stored.values){try Tone(midi.read(),symbols:symbols)}
+        previous=current
+        return current.values
+    }
+
+    func assign(_ slot:UInt32,name:String,target:Fields,backup:()throws->Void)throws {
+        defer {preview=[]}
+        guard slot<5,preview.count==5,let midi,midi.online,let previous else {throw LinkError.stale}
+        let before=try midi.read(slot)
+        guard before==preview[Int(slot)] else {throw LinkError.stale}
+        let current=try Tone(midi.read(),symbols:symbols)
+        let editable=Set(current.values.keys).subtracting(["name","GuitarProc","FX1"])
+        guard Set(target.keys)==editable,Self.verified(current,for:target),
+              Self.verified(current,for:previous.values) else {throw LinkError.stale}
+        let payload=try current.memoryPayload(name:name)
+        var expected=current.values
+        expected["name"]=name
+        let dump=Midi.bytes([1,UInt32(payload.count+16),0,0,1,0])+payload
+        guard Self.verified(try Tone(dump,symbols:symbols),for:expected) else {throw LinkError.invalid}
+        try backup()
+        // A missing reply does not imply a failed write. Retry reads only.
+        do {
+            try midi.upload(slot,payload:payload)
+            _=try Self.confirmed(expected){try Tone(midi.read(slot),symbols:symbols)}
+        } catch {throw LinkError.unconfirmed}
+    }
+
     // Only the active tone. Check for front-panel edits before sending changes.
     func apply(_ target:Fields)throws->Fields{
         guard let old=previous,let midi,midi.online else {throw LinkError.disconnected}

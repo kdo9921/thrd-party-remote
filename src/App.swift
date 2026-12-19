@@ -109,20 +109,42 @@ import UniformTypeIdentifiers
                 try json.write(to:file,atomically:true,encoding:.utf8)
                 reply(true,nil)
             }catch{reply(nil,error.localizedDescription)}
-        case "read","adjust","status":
-            let target=args["target"] as? Fields
-            if action=="adjust" {writing=true}
+        case "read","adjust","status","memories","recall","assign":
+            let write=["adjust","recall","assign"].contains(action)
+            guard !writing else {reply(nil,"적용 중입니다.");return}
+            if write {writing=true}
+            let directory=storage.appendingPathComponent("Memory Backups")
             io.async { [self] in
                 do {
                     let result:Any
-                    if action=="status" {result=device.status()}
-                    else if action=="read" {result=try device.read()}
-                    else if let target {result=try device.apply(target)}
-                    else {throw LinkError.invalid}
-                    DispatchQueue.main.async {self.writing=false;reply(result,nil)}
+                    switch action {
+                    case "status": result=device.status()
+                    case "read": result=try device.read()
+                    case "adjust":
+                        guard let target=args["target"] as? Fields else {throw LinkError.invalid}
+                        result=try device.apply(target)
+                    case "memories": result=try device.memories()
+                    case "recall","assign":
+                        guard let slot=args["slot"] as? UInt32,slot<5 else {throw LinkError.invalid}
+                        if action=="recall" {result=try device.recall(slot);break}
+                        guard args["confirmed"] as? Bool == true,let target=args["target"] as? Fields,
+                              let name=args["name"] as? String,let backup=args["backup"] as? String
+                              else {throw LinkError.invalid}
+                        try device.assign(slot,name:name,target:target) {
+                            try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
+                            let filename="THR-\(slot+1)-\(Int(Date().timeIntervalSince1970)).thrl6p"
+                            try backup.write(to:directory.appendingPathComponent(filename),atomically:true,encoding:.utf8)
+                        }
+                        result=true
+                    default: throw LinkError.invalid
+                    }
+                    DispatchQueue.main.async {
+                        if write {self.writing=false}
+                        reply(result,nil)
+                    }
                 }catch{
                     DispatchQueue.main.async {
-                        self.writing=false
+                        if write {self.writing=false}
                         reply(nil,(error as? LinkError)?.rawValue ?? error.localizedDescription)
                     }
                 }

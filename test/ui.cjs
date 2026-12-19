@@ -17,6 +17,16 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  case 'export':window.exported=arg.data;return true
  case 'open':return window.exported
  case 'save':window.saved=arg.data;return true
+ case 'memories':
+  return window.memories??=Array.from({length:5},(_,i)=>({...fields(decodePreset(fallbackRows[i])),name:'Memory '+(i+1)}))
+ case 'assign':
+  if(!arg.confirmed||arg.backup!==json(fromDevice(window.memories[arg.slot])))throw Error('missing backup')
+  window.writes=(window.writes||0)+1
+  if(window.failWrite)throw Error('memory mismatch')
+  window.memories[arg.slot]={...arg.target,name:arg.name}
+  return true
+ case 'recall':
+  return window.deviceTone=window.memories[arg.slot]
  case 'read':
   window.reads=(window.reads||0)+1
   if(window.failRead)throw Error('USB timeout')
@@ -106,12 +116,14 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  const switchPreset=async action=>{
    const count=await page.evaluate(()=>window.adjustCount)
    if(!['next','prev'].includes(action))await click('presets')
+   const tab=['factory0','artist0','sheet0','local0'].indexOf(action)
+   if(tab>=0)await click('tab'+tab)
    await click(action)
    assert.ok(await page.evaluate(()=>ready&&!modal.open&&!document.querySelector('#notice').classList.contains('show')))
    assert.equal(await page.evaluate(()=>window.adjustCount),count+1)
    assert.deepEqual(await page.evaluate(()=>adjusted),await page.evaluate(()=>fields(tone)))
  }
- for(const action of ['next','prev',...(factory.length?['factory0']:[]),'local0','open'])await switchPreset(action)
+ for(const action of ['next','prev','factory0','artist0','sheet0','local0','open'])await switchPreset(action)
  await click('presets');await click('open')
  await click('page2')
  const initialCab=await page.evaluate(()=>cab())
@@ -162,7 +174,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('toggle4')
  await page.evaluate(async()=>{window.disconnected=true;await poll()})
  assert.equal(await page.evaluate(()=>ready),false)
- assert.equal(await page.evaluate(()=>factory.length),factory.length)
+ assert.equal(await page.evaluate(()=>factory.length),Math.max(41,factory.length))
  assert.ok(await page.evaluate(()=>factory.every(p=>json(fields(fromDevice(fields(p))))===json(fields(p)))))
  await page.setViewportSize({width:960,height:618});await click('page2');await shot('Small')
  await click('page6');await shot('SmallFX')
@@ -187,7 +199,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.goto('about:blank')
  await page.goto('file://'+process.cwd()+'/web/index.html#no-yamaha')
  await page.waitForSelector('.device .found')
- assert.ok(await page.evaluate(()=>!factory.length&&ready&&readback&&window.reads===1&&!window.adjusted))
+ assert.ok(await page.evaluate(()=>factory.length===41&&ready&&readback&&window.reads===1&&!window.adjusted))
  await page.evaluate(()=>{window.deviceTone={...fields(tone),name:'Hardware'};window.failAdjust=window.failRead=true})
  await hold()
  await click('right')
@@ -208,11 +220,40 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.isVisible('#applying.show span'))
  await finish()
  assert.ok(await page.evaluate(()=>document.activeElement.dataset.key==='Drive'&&window.adjustCount===3))
+ // Four catalogs, model search, navigation, and USER MEMORY use a simulated amp.
+ assert.ok(await page.evaluate(()=>artist.length===24&&sheet.length===191&&
+  [...factory,...artist,...sheet].every(p=>sameTone(p,fromDevice(fields(p))))))
+ await click('presets');await click('tab1')
+ assert.equal(await page.locator('.list button span').count(),0)
+ await shot('Artist')
+ await page.fill('dialog input','Novelbright')
+ assert.equal(await page.locator('.list button').count(),3)
+ await click('artist2');await click('continue')
+ await click('next')
+ assert.ok(await page.evaluate(()=>currentTab===1&&json(tone)===json(artist[3])))
+ await click('assign')
+ await shot('Assign')
+ await page.fill('dialog input','가'.repeat(22));await click('slot2')
+ assert.ok(await page.isVisible('dialog.slots'))
+ await page.fill('dialog input','Test tone');await click('slot2');await click('close')
+ assert.ok(await page.evaluate(()=>!window.writes))
+ await click('assign');await page.fill('dialog input','Test tone');await click('slot2');await click('continue')
+ assert.ok(await page.evaluate(()=>window.writes===1&&window.memories.every((t,i)=>t.name===(i===2?'Test tone':'Memory '+(i+1)))))
+ await click('recall0');await click('recall2')
+ assert.ok(await page.evaluate(()=>window.writes===1&&tone.data.meta.name==='Test tone'&&sameTone(tone,artist[3])))
+ await page.evaluate(()=>{window.failWrite=true})
+ await click('assign');await click('slot3');await click('continue')
+ assert.ok(await page.evaluate(()=>window.writes===2&&!ready&&document.querySelector('[data-act=assign]').disabled))
+ await page.waitForSelector('.device .found',{timeout:4500})
+ assert.ok(await page.evaluate(()=>window.writes===2&&memory[3].data.meta.name==='Memory 4'))
  // Render without dispatching edits so the same tone can exercise every skin.
  for(const [width,height] of [[960,618],[1350,834]]){
    await page.setViewportSize({width,height})
    const failures=await page.evaluate(()=>{
      const problems=[]
+     if(new Set(all(".memory button").map(el=>el.getBoundingClientRect().top)).size!==1)problems.push("memory alignment")
+     if(document.querySelector('header').scrollWidth>innerWidth)problems.push('header overflow')
+     if(document.querySelector('.memory').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom)problems.push('button overflow')
      function exposed(el){
        const r=el.getBoundingClientRect()
        return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
@@ -256,6 +297,6 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    assert.deepEqual(failures,[])
  }
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 sheet presets, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

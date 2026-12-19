@@ -9,7 +9,46 @@ extension Tone {
 }
 
 @main struct AmpSwitch {
+    static func checkMemoryFrames()throws {
+        func unpack(_ frame:[UInt8])->[UInt8] {
+            precondition(frame.count<=253 && frame.last==247)
+            precondition(frame.starts(with:[240,0,1,12,36,2,77,1]))
+            precondition(frame.dropFirst().dropLast().allSatisfy{$0<128})
+            let length=Int(frame[10])*16+Int(frame[11])+1
+            var result=[UInt8]()
+            for j in 0..<length {
+                let k=12+8*(j/7)
+                let high=(frame[k] >> (6-j%7)) & 1
+                result.append(frame[k+1+j%7] | high<<7)
+            }
+            return result
+        }
+        for n in [210,211,594,604,630,635,670] {
+            let payload=(0..<n).map{UInt8(truncatingIfNeeded:$0)}
+            for slot:UInt32 in 0...4 {
+                let frames=try Midi.memoryPackets(slot:slot,payload:payload,sequence:127)
+                let header=unpack(frames[0])
+                let count=UInt32(n)
+                let words:[UInt32]=[13,count+20,slot,count+12,0,1,0]
+                precondition(words.indices.allSatisfy{header.littleWord($0*4)==words[$0]})
+                precondition(frames.count==1+(n+209)/210 && frames[0][8]==127)
+                for (i,f) in frames.dropFirst().enumerated(){
+                    precondition(f[8]==0 && Int(f[9])==i)
+                }
+                precondition(frames.dropFirst().flatMap(unpack)==payload)
+            }
+        }
+        for slot:UInt32 in [5,UInt32.max] {
+            do {
+                _=try Midi.memoryPackets(slot:slot,payload:[UInt8](repeating:0,count:600),sequence:0)
+                preconditionFailure("Invalid memory slot accepted")
+            } catch LinkError.invalid {}
+        }
+        print("PASS USER MEMORY 1–5, framing, sequence wrap, 7-bit encoding, invalid slots")
+    }
+
     static func main() throws {
+        try checkMemoryFrames()
         let cabinet="GuitarProc.SpkSimType"
         let threshold="GuitarProc.Thresh",decay="GuitarProc.Decay"
         let amp="THR10_Lead",gate="GuitarProc.GateEnable"

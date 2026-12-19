@@ -3,6 +3,8 @@ typealias Fields = [String:Any]
 struct Tone {
     let symbols:[String]
     let values:Fields
+    private var memoryUnits=[String:[UInt8]]()
+    private var metadata=[UInt8]()
     static let units = ["Amp","FX1","FX2","FX3","FX4","GuitarProc"]
     static let parameters:[String:[String]]=[
         "Amp":["Drive","Bass","Mid","Treble","Master"],
@@ -65,10 +67,11 @@ struct Tone {
             guard k<count else {throw LinkError.invalid}
             return table[k]
         }
-        guard raw.count>128,word(0)==1,word(4)==raw.count-8,Array(raw[40..<44])==Array("PSRP".utf8),word(50)<=64 else {throw LinkError.invalid}
+        guard raw.count>128,word(0)==1,word(4)==raw.count-8,Array(raw[40..<44])==Array("PSRP".utf8),(1...64).contains(Int(raw.littleWord(50))),110+word(50)<=raw.count else {throw LinkError.invalid}
         var result:Fields=["name":String(decoding:raw[54..<(54+word(50))].prefix(while:{$0 != 0}),as:UTF8.self)]
         var i=110+word(50)
         guard Array(raw[(i-4)..<i])==Array("TRTG".utf8) else {throw LinkError.invalid}
+        metadata=Array(raw[24..<i])
         while i+6<=raw.count {
             if [2,4].contains(word(i)){i+=6;continue}
             guard word(i)==3,i+30<=raw.count else {throw LinkError.invalid}
@@ -76,7 +79,9 @@ struct Tone {
             i+=30
             guard i+10*n<=raw.count else {throw LinkError.invalid}
             if Self.units.contains(unit) {
+                guard result[unit]==nil else {throw LinkError.invalid}
                 result[unit]=asset
+                var record=Array(raw[i-30..<i])
                 for offset in stride(from:i,to:i+10*n,by:10){
                     let key=try id(offset).replacingOccurrences(of:"State",with:"")
                     guard Self.parameters[unit]?.contains(key)==true else {continue}
@@ -87,7 +92,13 @@ struct Tone {
                     let number=word(offset+4)==3 || legacyOn ? Float(bitPattern:v) : Float(v)
                     guard number.isFinite else {throw LinkError.invalid}
                     result[unit+"."+key]=Double(number)
+                    record+=raw[offset..<offset+10]
+                    if legacyOn {record.replaceSubrange((record.count-4)...,with:[1,0,0,0])}
                 }
+                guard let n=UInt8(exactly:(record.count-30)/10) else {throw LinkError.invalid}
+                record[26]=n
+                record[27]=0
+                memoryUnits[unit]=record
             }
             i+=10*n
         }
@@ -96,6 +107,23 @@ struct Tone {
               Self.parameters["Amp"]!.allSatisfy({result["Amp."+$0] != nil}) else {throw LinkError.invalid}
         values=result
     }
+    // A live dump includes system and routing units absent from the shorter
+    // USER MEMORY format. Keep the guitar tree and its typed parameter records.
+    func memoryPayload(name:String)throws->[UInt8] {
+        let utf8=Array(name.utf8)
+        guard (1...63).contains(utf8.count),!utf8.contains(0),metadata.count>=87 else {throw LinkError.invalid}
+        var payload=metadata
+        let oldLength=Int(payload.littleWord(26))
+        payload.replaceSubrange(26..<(30+oldLength),with:[UInt8(utf8.count+1),0,0,0]+utf8+[0])
+        let end:[UInt8]=[4,0,0,128,0,0]
+        for unit in ["GuitarProc","FX1","Amp","FX2","FX3","FX4"] {
+            guard let bytes=memoryUnits[unit] else {throw LinkError.invalid}
+            payload+=bytes
+            if unit != "GuitarProc" {payload+=end}
+        }
+        return payload+end+[2,0,0,128,0,0]
+    }
+
     func command(_ key:String,_ value:Any)throws->[UInt32] {
         func symbol(_ s:String)throws->UInt32 {
             guard let n=symbols.firstIndex(of:s) else {throw LinkError.invalid}
