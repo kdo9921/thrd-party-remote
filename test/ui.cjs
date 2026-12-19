@@ -388,11 +388,27 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
      }
      const wall=()=>getComputedStyle($('main'),'::before')
      const floor=()=>getComputedStyle($('.stage'),'::before')
+     const skins=new Set()
      for(const i of [0,1,4,5,6]){
-       screen=i;render()
-       if(wall().transform!=='none'||!wall().backgroundImage.includes('walnut.png')||floor().content!=='none'||
-          !all('.fx .dial,.fx .foot,.choices button').every(exposed))problems.push('pedal floor '+i)
+       screen=i
+       Object.entries(effects[i]).forEach(([id,[name,...keys]],n)=>{
+         chooseFX(n);render()
+         const body=$('.fx'),rect=body.getBoundingClientRect(),stage=$('.stage').getBoundingClientRect()
+         const controls=all('.fx .dial,.fx .foot,.choices button')
+         skins.add(id)
+         if(wall().transform!=='none'||!wall().backgroundImage.includes('walnut.png')||floor().content!=='none'||
+            !body.classList.contains(id)||$('.fxname').textContent!==name||
+            all('.fx .leadCable').length!==2||!$('.fx .led')||!controls.every(exposed)||
+            json(all('.fx .dial').map(d=>d.dataset.key))!==json(keys))problems.push('pedal controls '+id)
+         const limit=$('.choices button')?$('.choices').getBoundingClientRect().top:stage.bottom
+         if(rect.top<stage.top||rect.bottom>limit||rect.width>stage.width||
+            all('.fx .dial,.foot,.fxname,.delayTime,.transport').some(el=>{
+             const r=el.getBoundingClientRect()
+             return r.left<rect.left||r.right>rect.right||r.top<rect.top||r.bottom>rect.bottom
+            }))problems.push('pedal bounds '+id)
+       })
      }
+     if(skins.size!==12)problems.push('missing pedal')
      screen=2
      const brands=/Marshall|Fender|Mesa|VOX|Matchless|EVH|KRANK|Yamaha|JCM\s*800|Blondie/i
      const plexis={}
@@ -466,7 +482,34 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.click('[data-act=starred0]+.star')
  assert.equal(await page.locator('.list .pick').count(),0)
  assert.equal(await page.locator('.tabs .active small').textContent(),'0')
+ await click('close')
+ await click('page5')
+ await click('fx0')
+ const foot=page.locator('.fx .foot')
+ if(await foot.getAttribute('aria-pressed')==='true')await foot.click()
+ assert.ok(await page.evaluate(()=>all('.spool').length===2&&all('.spool').every(el=>getComputedStyle(el).animationPlayState==='paused')))
+ const beforeEffect=await page.evaluate(()=>fields(tone))
+ await foot.click()
+ assert.deepEqual(await page.evaluate(()=>adjusted),{...beforeEffect,'GuitarProc.FX3Enable':1})
+ assert.ok(await page.evaluate(()=>$('.TapeEcho.lit')&&all('.spool').every(el=>getComputedStyle(el).animationPlayState==='running')))
+ await shot('TapeEcho')
+ const speed=await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate)
+ const time=page.locator('.fx [data-key=Time]')
+ await time.focus()
+ await page.keyboard.press(await page.evaluate(()=>group(5).Time<.9)?'ArrowUp':'ArrowDown')
+ assert.notEqual(await page.evaluate(()=>$('.spool').getAnimations()[0].playbackRate),speed)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ assert.ok(await page.evaluate(()=>$('.spool').getAnimations().length===0))
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await click('fx1')
+ await time.focus();await page.keyboard.down('Shift');await page.keyboard.press('ArrowUp')
+ assert.ok(await page.evaluate(()=>$('.delayTime').getAttribute('aria-label')==='Time '+display('Time',adjusted['FX3.Time'],true)))
+ await page.keyboard.up('Shift')
+ assert.ok(await page.evaluate(()=>$('.delayTime').getAttribute('aria-label')==='Time '+display('Time',group(5).Time)))
+ await shot('DigitalDelay')
+ await foot.click()
+ assert.ok(await page.evaluate(()=>!enabled(5)&&!$('.fx.lit')&&adjusted['GuitarProc.FX3Enable']===0))
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, reel motion, delay display, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

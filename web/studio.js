@@ -63,9 +63,10 @@ function render(){
  }else{
   const options=Object.keys(effects[s])
   picker=`<div class="banks">${button('toggle'+s,'이펙트 켜기 / 끄기',icon('Power',15)+(enabled(s)?'Enabled':'Bypass'),enabled(s)?'active':'')}</div><div class="chooser">${options.length>1?ib('left','이전 모델','ChevronLeft'):''}${title(s)}${options.length>1?ib('right','다음 모델','ChevronRight'):''}</div><div class="reference"><small>EFFECT</small>${pages[s]}</div>`
-  hero=`<article class="fx fx${s} ${enabled(s)?'lit':''}">${screws()}<div class="fxname">${title(s)}</div><div class="knobs">${effects[s][group(s)['@asset']].slice(1).map(knob).join('')}</div><div class="switchrow"><i></i>${button('toggle'+s,'풋스위치','<b></b>','foot')}</div></article><div class="choices">${options.length>1?options.map((id,i)=>button('fx'+i,effects[s][id][0],effects[s][id][0],group(s)['@asset']===id?'active':'')).join(''):''}</div>`
+  hero=pedal(s)+`<div class="choices">${options.length>1?options.map((id,i)=>button('fx'+i,effects[s][id][0],effects[s][id][0],group(s)['@asset']===id?'active':'')).join(''):''}</div>`
  }
  $('main').innerHTML=`<div class="picker">${picker}</div><div class="stage">${hero}</div>`
+ if(s===5)updateDelay()
 }
 function screws(){return '<b class="screw"></b>'.repeat(4)}
 // Decorative hardware. Only the five THR controls are interactive.
@@ -540,6 +541,7 @@ function updateReadout(d,fine){
  const k=d.dataset.key,text=display(k,group(screen)[k],fine)
  d.setAttribute('aria-valuetext',text)
  d.querySelector('output').textContent=text
+ if(k==='Time'&&screen===5)updateDelay(fine)
 }
 function setKnob(d,value,fine=false){
  const k=d.dataset.key,v=norm(k,value)
