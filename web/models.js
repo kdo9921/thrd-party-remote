@@ -2,31 +2,31 @@
 // Device IDs and cabinet order follow the THR-II preset / USB format.
 const banks=['Classic','Boutique','Modern'],channels=['Clean','Crunch','Lead','Hi Gain','Special','Bass','Acoustic','Flat']
 const amps=[
- ['THR10C_Deluxe','Fender Deluxe','Deluxe','blackface'],
- ['THR10C_DC30','Matchless DC30 · Mod','Chime','chime'],
- ['THR10_Lead','Marshall Plexi / Super Lead','Plexi','gold'],
- ['THR10_Modern','Mesa/Boogie Dual Rectifier','Rectifier','metal'],
- ['THR10X_Brown1','EVH 5150 III · Channel 2','Brown','ivory'],
- ['THR10_Bass_Eden_Marcus','Eden Terra Nova / Little Marcus','Terra','bass'],
- ['THR10_Aco_Condenser1','Condenser Mic','Condenser','wood'],
- ['THR10_Flat','Neutral response','Flat','silver'],
- ['THR10C_BJunior2','Fender Blues Jr · Mod','Junior','tweed'],
- ['THR10C_Mini','Dr. Z Mini Z · Mod','Mini','red'],
- ['THR30_Blondie','Marshall 1987X · 50 W Mod','Blondie','cream'],
- ['THR30_FLead','German high gain','Feuer','steel'],
- ['THR10X_South','KRANK Krankenstein · Mod','South','metal'],
- ['THR10_Bass_Mesa','Mesa/Boogie Subway','Subway','steel'],
- ['THR10_Aco_Tube1','Tube Mic','Tube','wood'],
- ['THR10_Flat_B','Low boost','Flat B','silver'],
- ['THR30_Carmen','Dr. Z Carmen Ghia','Carmen','red'],
- ['THR30_SR101','Vox AC30 / Matchless DC30','Royal','diamond'],
- ['THR10_Brit','Marshall JCM800 · Mod','Brit 800','gold'],
- ['THR10X_Brown2','EVH 5150 III · Channel 3','Brown II','ivory'],
- ['THR30_Stealth','EVH Stealth · Channel 3 + Boost','Stealth','steel'],
- ['THR30_JKBass2','British vintage bass','Vintage','bass'],
- ['THR10_Aco_Dynamic1','Dynamic Mic','Dynamic','wood'],
- ['THR10_Flat_V','Mid scoop','Flat V','silver']
-].map(([id,ref,badge,skin],i)=>({id,ref,badge,skin,bank:banks[i>>3],channel:channels[i%8],index:i}))
+ ['THR10C_Deluxe','Fender Deluxe','Deluxe','blackface','deluxe'],
+ ['THR10C_DC30','Matchless DC30 · Mod','Chime','chime','dc30'],
+ ['THR10_Lead','Marshall Plexi / Super Lead','Plexi','gold','plexi'],
+ ['THR10_Modern','Mesa/Boogie Dual Rectifier','Rectifier','metal','rectifier'],
+ ['THR10X_Brown1','EVH 5150 III · Channel 2','Brown','ivory','brown'],
+ ['THR10_Bass_Eden_Marcus','Eden Terra Nova / Little Marcus','Terra','bass','terra'],
+ ['THR10_Aco_Condenser1','Condenser Mic','Condenser','wood','condenser'],
+ ['THR10_Flat','Neutral response','Flat','silver','neutral'],
+ ['THR10C_BJunior2','Fender Blues Jr · Mod','Junior','tweed','junior'],
+ ['THR10C_Mini','Dr. Z Mini Z · Mod','Mini','red','mini'],
+ ['THR30_Blondie','Marshall 1987X · 50 W Mod','Blondie','cream','blondie'],
+ ['THR30_FLead','German high gain','Feuer','steel','feuer'],
+ ['THR10X_South','KRANK Krankenstein · Mod','South','metal','south'],
+ ['THR10_Bass_Mesa','Mesa/Boogie Subway','Subway','steel','subway'],
+ ['THR10_Aco_Tube1','Tube Mic','Tube','wood','tube'],
+ ['THR10_Flat_B','Low boost','Flat B','silver','boost'],
+ ['THR30_Carmen','Dr. Z Carmen Ghia','Carmen','red','carmen'],
+ ['THR30_SR101','Vox AC30 / Matchless DC30','Royal','diamond','royal'],
+ ['THR10_Brit','Marshall JCM800 · Mod','Brit 800','gold','brit800'],
+ ['THR10X_Brown2','EVH 5150 III · Channel 3','Brown II','ivory','brown2'],
+ ['THR30_Stealth','EVH Stealth · Channel 3 + Boost','Stealth','steel','stealth'],
+ ['THR30_JKBass2','British vintage bass','Vintage','bass','vintage'],
+ ['THR10_Aco_Dynamic1','Dynamic Mic','Dynamic','wood','dynamic'],
+ ['THR10_Flat_V','Mid scoop','Flat V','silver','scoop']
+].map(([id,ref,badge,skin,design],i)=>({id,ref,badge,skin,design,bank:banks[i>>3],channel:channels[i%8],index:i}))
 const cabs=[
  ['British 4×12','1960A'],['American 4×12','MB Plate'],['Brown 4×12','PV 5150'],['Vintage 4×12','BGNR'],['Fuel 4×12','DZL'],['Juicy 4×12','ORG'],['Mods 4×12','HWT'],['American 2×12','TRVB'],['British 2×12','AC3'],['British Blues 2×12','BBRKR'],['Boutique 2×12','DC3'],['Yamaha 2×12','F100-212'],['California 1×12','MB Mk III'],['American 1×12','DRVB'],['American 4×10','Tweed'],['Boutique 1×12','Custom'],['Bypass','Cabinet off']
 ]

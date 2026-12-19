@@ -1,0 +1,181 @@
+/* Shared cabinet and head materials. Sizes follow the enclosing equipment. */
+:root{
+ --thread:repeating-linear-gradient(90deg,#000a 0 1px,#fff3 1px 2px,transparent 2px 4px),
+  repeating-linear-gradient(#fff2 0 1px,#0009 1px 3px,transparent 3px 4px);
+ --basket:repeating-linear-gradient(62deg,#fff3 0 1px,#0008 1px 2px,transparent 2px 4px),
+  repeating-linear-gradient(-62deg,#000b 0 1px,#fff2 1px 2px,transparent 2px 4px);
+ --sparkle:repeating-linear-gradient(95deg,#e1dccc 0 1px,#20222a 1px 2px,transparent 2px 5px),
+  repeating-linear-gradient(#ddd9cf 0 1px,#23252b 1px 3px,#999c9e 3px 4px,#322f2d 4px 6px);
+ --diamond:repeating-linear-gradient(56deg,#caa261 0 1px,#16110baa 1px 2px,transparent 2px 2.8cqw),
+  repeating-linear-gradient(-56deg,#d6b878 0 1px,#842e2677 1px 3px,transparent 3px 2.8cqw),var(--basket);
+ --mesh:radial-gradient(circle,#030303 43%,#090908 47%,#fff3 53%,transparent 63%) 0 0/7px 7px,
+  radial-gradient(circle,#030303 42%,#111 49%,transparent 61%) 3.5px 3.5px/7px 7px,
+  linear-gradient(120deg,#121314,#818282,#292a2d,#4f4f50,#101012);
+ --chrome:conic-gradient(#413e38,#eee7d6,#686259,#1b1a19,#aaa,#fff,#444,#999,#413e38);
+ --script:"SignPainter","Brush Script MT","Snell Roundhand",cursive
+}
+.stack .scale{width:9.7cqw}
+.stack .dial{z-index:1}
+.stack .dial:hover,.stack .dial.turn,.stack .dial:focus-visible{z-index:2}
+.stack .face{overflow:visible}
+.stack .knobs{width:71%}
+.stack .wheel{box-shadow:0 .7cqw .65cqw #1008048c,0 .29cqw .15cqw #000a,0 0 0 .15cqw #15120f,0 -.2cqw .08cqw .14cqw #fff6}
+.guards{position:absolute;inset:0;pointer-events:none}
+.guards i{
+ position:absolute;width:6%;aspect-ratio:1;height:auto;border-radius:36% 12% 0 12%;
+ clip-path:polygon(0 0,100% 0,100% 42%,76% 43%,51% 51%,43% 76%,42% 100%,0 100%);
+ background:radial-gradient(circle at 25% 24%,#fff1c9 0 2%,#aa9768 4%,#4f4a40 6%,#0c0b08 7%,transparent 8%),
+   linear-gradient(137deg,#161615,#464647 19%,#141415 32%,#282829 46%,#0e0d0d 54%,#090809),#161616;
+ box-shadow:inset .1cqw .16cqw .24cqw #fff6
+}
+.guards i:nth-child(2){right:0;transform:scaleX(-1)}
+.guards i:nth-child(3){bottom:0;transform:scaleY(-1)}
+.guards i:nth-child(4){right:0;bottom:0;transform:rotate(180deg)}
+.stack:not(.brit800,.metal,.steel,.ivory,.bass) .head>.guards{display:none}
+.stack:not(.plexi,.blondie) .head:before,.stack:not(.plexi,.blondie) .head:after{display:none}
+
+/* British heads */
+.plexi{--plate:#d8b16a;--piping:#d8b570;--cloth:#211f1d}
+.blondie{--edge:#cfbb92;--piping:#473b29;--cloth:#6e5136;--fabric:var(--basket);--blend:normal;--plate:#e6ca8a}
+.blondie .grille{border-bottom-color:#f3e3c4}
+.plexi .grille,.blondie .grille{height:49%}
+.plexi .grille{border-bottom:.18cqw solid #c9a465;box-shadow:inset 0 3px 9px #000b}
+.plexi .badge,.blondie .badge{font-size:7.8cqw;transform:rotate(-5deg) skew(-6deg) scaleX(1.16)}
+.plexi .trim,.blondie .trim{background:var(--leather),var(--edge);background-blend-mode:overlay}
+.plexi .face,.blondie .face{margin:1.65cqw 2.5cqw 0;border-radius:2.1cqw 2.1cqw .15cqw .15cqw}
+.plexi .screw,.blondie .screw,.brit800 .screw{display:none}
+.plexi .knobs,.blondie .knobs{width:66%}
+.switches,.sockets{display:flex;align-items:center;justify-content:center;gap:1cqw;text-transform:uppercase;font:700 .88cqw/1 'Helvetica Neue',sans-serif}
+.switches>div,.sockets>div{display:flex;flex-direction:column;align-items:center;gap:1.05cqw}
+.switches>div{min-width:3.2cqw;padding-top:1cqw}
+.switches b,.sockets b{width:2.65cqw;aspect-ratio:1;position:relative;border-radius:50%;background:var(--chrome);box-shadow:0 .3cqw .4cqw #170e0699,0 0 0 .09cqw #302317}
+.switches b:before,.sockets b:before{content:'';position:absolute;inset:7%;background:var(--chrome);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);transform:rotate(22deg)}
+.switches b:after{content:'';position:absolute;left:33%;width:34%;height:82%;top:35%;border-radius:45%;background:radial-gradient(circle at 56% 80%,white,transparent 20%),linear-gradient(90deg,#211e1b,#faf6e8 33%,#7e7564 70%,#151413);box-shadow:.23cqw .4cqw .4cqw #231910a8}
+.switches em{width:1.8cqw;height:2.35cqw;border-radius:.35cqw;background:radial-gradient(ellipse at 40% 43%,#fff6ba,#ff5626 31%,#ed0f04 64%,#6b0e07);box-shadow:inset 0 .12cqw .1cqw #fff9,0 0 .1cqw .1cqw #610900,0 0 1.2cqw .3cqw #ff3804b0}
+.sockets{gap:1.3cqw;margin-right:.55cqw}
+.sockets b{width:3cqw;background:#151414}
+.sockets b:after{content:'';position:absolute;inset:21%;border-radius:50%;background:radial-gradient(#050505 44%,#202020 54%,#080808 59%,#ddd 62%,#282520)}
+.brit800{--plate:#c3a164;--edge:#232221;--piping:#f9f4e9;--cloth:#302f30;--fabric:var(--thread);--blend:normal}
+.brit800 .head{padding:2.8cqw 3.5cqw}
+.brit800 .trim{overflow:visible;box-shadow:none}
+.brit800 .grille{height:56%;border:.48cqw solid var(--piping);border-bottom:none;border-radius:1.05cqw 1.05cqw 0 0;box-shadow:0 0 0 .18cqw #0009,inset 0 1cqw 1.8cqw #000a}
+.brit800 .badge{font-size:9.4cqw;transform:rotate(-5deg) skew(-6deg) scaleX(1.17);color:#fffcf5}
+.brit800 .face{height:44%;background:linear-gradient(98deg,#26170355,#fff1 19%,#fff3 31%,transparent 56%,#fff2 76%,#0003),repeating-linear-gradient(#fff1 0 1px,#0001 1px 2px),var(--plate)}
+.brit800 .switches{gap:.75cqw}
+.brit800 .switches b{
+ width:3.2cqw;height:4.65cqw;border-radius:.32cqw;border:.32cqw solid #191817;
+ background:linear-gradient(#63312d,#f2251c 19%,#ff6452 75%,#ffae93 81%,#ac1612 85%,#530909);
+ box-shadow:0 .16cqw .22cqw #0d0907,0 0 0 .12cqw #383229,inset .13cqw .12cqw .3cqw #000b,0 0 1.2cqw #ff420380
+}
+.brit800 .switches>div:nth-child(2) b{background:linear-gradient(#080808,#242426 18%,#343434 73%,#555 82%,#111 86%);box-shadow:0 .16cqw .22cqw black,0 0 0 .12cqw #383229,inset .15cqw .15cqw .36cqw black}
+.brit800 .switches b:before,.brit800 .switches b:after{display:none}
+.brit800 .switches strong{font:italic 500 1.9cqw/1 Helvetica;letter-spacing:-.06em;margin:0 .5cqw 0 1.4cqw}
+.brit800 .switches small{display:block;letter-spacing:.04em;font-size:1.02cqw;border-bottom:.12cqw solid;padding:.15cqw 0 .25cqw}
+.brit800 .knobs{width:65%}
+.brit800 .sockets{flex-direction:column}
+.brit800 .sockets>div{flex-direction:row;width:6.5cqw;justify-content:flex-end}
+.brit800 .sockets b:before{background:#242322}
+.brit800 .cap{inset:11% 12% 13%}
+
+/* Combo and high-gain heads */
+.blackface,.chime,.diamond,.tweed,.bass,.silver,.metal,.steel,.ivory{
+ --plate:#1a1918;--ink:#fff7da;--piping:#bbb6a4;--blend:normal;--cloth:#272521;--fabric:var(--mesh)
+}
+.blackface{--fabric:var(--sparkle);--piping:#cecbc3}
+.tweed{--edge:#e6b767;--fabric:var(--basket);--cloth:#784820;--plate:#37261c}
+.blackface .trim,.tweed .trim,.royal .trim{display:flex;flex-direction:column-reverse}
+.blackface .badge,.tweed .badge,.royal .badge{position:absolute;left:4%;font-size:5.8cqw;top:14%;text-shadow:0 2px 1px #201811,0 4px 4px #000c}
+.blackface .dial output,.tweed .dial output,.royal .dial output{bottom:auto;top:104%}
+.blackface .grille,.tweed .grille,.royal .grille{border-top:.4cqw solid var(--piping);border-bottom:0}
+.blackface .serial,.tweed .serial{background:#111d;padding:.4cqw 1cqw;color:white}
+.chime{--edge:#3c241c;--cloth:#87593a;--fabric:var(--basket);--plate:#2d201b}
+.chime .badge,.cab10 .cloth span{font:bold 3.6cqw Georgia;letter-spacing:.15em;text-transform:uppercase;background:#e9e1cc;border-radius:50%;padding:.45em .9em;transform:none;color:#392e2a;box-shadow:0 0 1cqw #ffe7a799,inset 0 0 .45cqw #2e1008,0 0 0 .32cqw #9c8d72;text-shadow:none;-webkit-text-stroke:0}
+.royal{--fabric:var(--diamond);--cloth:#562d20;--piping:#cda967;--plate:#671910}
+.royal .badge{font:700 4cqw Georgia;color:#ebca85;text-transform:uppercase;transform:none;-webkit-text-stroke:0}
+.red{--edge:#923023;--plate:#f5e6c4;--fabric:var(--thread);--blend:normal;--cloth:#643f29}
+.red .badge{font:bold italic 7cqw Georgia;letter-spacing:-.07em}
+.carmen{--edge:#cabb93;--cloth:#3f211c;--plate:#681511;--ink:#fcebd2}
+.metal,.steel,.ivory{--piping:#65625b}
+.metal .badge,.steel .badge,.ivory .badge,.bass .badge,.silver .badge,.cab1 .cloth span,.cab6 .cloth span,.cab12 .cloth span{
+ font:900 4.2cqw/1 "Helvetica Neue",Helvetica,sans-serif;letter-spacing:-.04em;
+ text-transform:uppercase;transform:none;padding:.15em .45em;background:linear-gradient(#222,#090909);
+ border:.22cqw solid #dbd8cc;border-radius:.25cqw;box-shadow:0 .4cqw .5cqw #000a;text-shadow:0 2px #565551
+}
+.rectifier{--fabric:url(tread.svg) center/4.3cqw 4.3cqw,linear-gradient(116deg,#555,#e0e1df,#757578 38%,#ccc 61%,#6e6e6d,#bbb)}
+.rectifier .serial{color:#17181a;text-shadow:0 1px #ddd;font-weight:700}
+.rectifier .badge{font-size:3.45cqw;letter-spacing:.025em}
+.south{--plate:#343539}
+.south .badge,.feuer .badge{background:none;border:none;box-shadow:none;font-style:italic;font-size:6cqw;text-shadow:0 3px #777,0 6px 3px #000}
+.feuer{--fabric:repeating-linear-gradient(-45deg,#0006 0 6px,#fff2 6px 8px),var(--mesh);--plate:#252020}
+.ivory{--edge:#ede1c8;--piping:#cec3a8;--plate:#ede4cf;--ink:#171516}
+.brown2{--edge:#141416;--plate:#222125;--ink:#fff5db;--piping:#bab29f}
+.ivory .grille:before,.stealth .grille:before{content:'';position:absolute;inset:12% 3% 22%;background:repeating-linear-gradient(117deg,transparent 0 3.7%,var(--stripe,#ece3d2) 3.8% 5.4%,transparent 5.5% 6.8%,var(--stripe,#ece3d2) 6.9% 7.2%);opacity:.82}
+.ivory .badge,.stealth .badge{position:relative;border-radius:50%;letter-spacing:-.06em;font-style:italic;padding:.4em .8em}
+.brown2{--stripe:#bd3628}.stealth{--stripe:#666;--plate:#111214;--piping:#292929}
+.stealth .badge{color:#aaa;border-color:#777;-webkit-text-stroke:0}
+.terra{--plate:#c4a063;--ink:#251c11;--fabric:var(--thread)}
+.vintage{--fabric:var(--basket);--cloth:#746d55;--piping:#d5bca5}
+.vintage .badge{font-family:Georgia;background:none;border:none;box-shadow:none}
+.subway .badge,.terra .badge{font-style:italic;border-radius:2cqw}
+.wood{--edge:#97542d;--cloth:#81482c;--plate:#302623;--ink:#ffedcd;--blend:normal;--fabric:repeating-linear-gradient(2deg,#fff1 0 1px,#1002 2px 4px,transparent 5px 9px)}
+.tube{--cloth:#522919;--edge:#571f0e}.dynamic{--cloth:#392b21;--edge:#6d4931;--fabric:var(--basket)}
+.silver{--plate:#b9bcbd;--ink:#101214;--edge:#38393a}
+.silver .badge{font-size:3.5cqw;letter-spacing:.15em;border:none}
+.boost{--plate:#202428;--ink:white;--piping:#6f8a9b}.scoop{--plate:#716c67;--ink:white;--edge:#242322}
+
+/* The same enclosure is used below the amp and in the cabinet browser. */
+.cabview{width:min(80vw,120vh);height:94%;display:flex;align-items:center;gap:6%;container-type:inline-size;position:absolute;top:2%}
+.speaker{
+ --edge:#1d1c1b;--rim:#d1c6ae;--grill:#302e2c;--weave:var(--thread);
+ width:104%;left:-2%;padding:3%;container-type:inline-size;filter:drop-shadow(0 .6cqw 1.2cqw #000a)
+}
+.cabview .speaker,.cabview .noCab{flex:0 0 45%;left:auto;padding:1.5%}
+.cloth{
+ position:relative;display:grid;grid-template-columns:repeat(2,1fr);place-items:center;
+ aspect-ratio:1.04;background:var(--grill);border-radius:1cqw;
+ box-shadow:0 0 0 .48cqw var(--rim),0 0 0 .85cqw black,inset 0 .8cqw 2cqw #000b
+}
+.cloth:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,#0005,transparent 27%,#fff1 46%,#0003 85%),var(--weave);box-shadow:inset 0 0 1.2cqw #000a}
+.cloth b{width:87%;aspect-ratio:1;border-radius:50%;opacity:.39;background:radial-gradient(#101010 14%,#343331 16%,#101010 38%,#060605 54%,#2b2927 56%,#080807 61%,#333230 64%,#070707 68%,transparent 70%)}
+.cloth span,.cloth small{position:absolute;z-index:1;top:7%;color:#f8f2df;text-shadow:0 .35cqw #675e4c,0 .8cqw .7cqw #000d}
+.cloth span{font:10cqw/1 var(--script);transform:rotate(-6deg) skew(-6deg)}
+.cloth small{top:auto;bottom:3%;right:3%;font:700 2.7cqw Helvetica;background:#1b1917;border:.25cqw solid #958b73;padding:.35em .7em}
+.n2 .cloth{aspect-ratio:1.8}
+.n1 .cloth{grid-template-columns:1fr;aspect-ratio:1.25}
+.n1 .cloth b{width:73%}
+.cabview .n1{flex-basis:37%;margin-inline:4%}
+.cab0 .cloth{background:linear-gradient(#49494a,#2e2c2a 49%,#1d1b1a 51%,#252321)}
+.cab0 .cloth b{opacity:.7}
+.cab0 .cloth span{font-size:13cqw;top:11%}
+.cab1,.cab12{--grill:#201f21;--rim:#5c5854;--weave:var(--basket)}
+.cab1 .cloth span,.cab6 .cloth span,.cab12 .cloth span{font-size:5.6cqw;letter-spacing:.02em;border-width:.55cqw;border-radius:.7cqw}
+.cab2{--weave:var(--mesh);--rim:#6f706f}
+.cab2 .cloth span{left:6%;font:italic 900 6.8cqw Helvetica;letter-spacing:-.06em}
+.cab3{--weave:var(--basket);--grill:#665642;--edge:#331e16;--rim:#c7a87e}
+.cab4{--weave:repeating-linear-gradient(-45deg,#0006 0 3px,transparent 4px 7px),var(--thread);--grill:#41454a;--rim:#868583}
+.cab4 .cloth span{font:bold italic 9cqw Georgia;letter-spacing:-.07em}
+.cab5{--edge:#ff7013;--grill:#d3aa6c;--weave:var(--basket);--rim:#24190f}
+.cab5 .cloth span{background:#fdf5db;color:#261a12;font:900 6cqw Georgia;transform:none;letter-spacing:.08em;text-shadow:none;padding:.07em .37em;border:.5cqw solid #25170e;box-shadow:0 .5cqw .7cqw #0008}
+.cab5 .guards,.cab8 .guards,.cab9 .guards,.cab14 .guards,.cab15 .guards{display:none}
+.cab6{--grill:#575858;--rim:white;--weave:var(--basket)}
+.cab6 .cloth span{letter-spacing:.08em}
+.cab7,.cab13{--weave:var(--sparkle);--grill:#69645e;--rim:#b3b3aa}
+.cab7 .cloth span,.cab13 .cloth span,.cab14 .cloth span{left:5%;top:6%;font-size:9cqw}
+.cab8{--grill:#66361f;--weave:var(--diamond);--rim:#b59b68}
+.cab8 .cloth span{right:5%;font:bold 7cqw Georgia;transform:none;color:#d8b265}
+.cab9{--edge:#38281c;--grill:#92806c;--weave:var(--basket);--rim:#c5a773}
+.cab10{--edge:#761c16;--grill:#796554;--weave:var(--basket)}
+.cab10 .cloth span{font-size:5cqw}
+.cab11{--rim:#7a7670;--grill:#292929}
+.cab11 .cloth span{left:4%;font:700 4.7cqw Helvetica;letter-spacing:.05em;transform:none}
+.cab12{--edge:#592e19;--grill:#594435}
+.cab14{--edge:#dea559;--grill:#905c2a;--weave:var(--basket);--rim:#5a3517}
+.cab14 .cloth{aspect-ratio:1.16}
+.cab15{--edge:#f2dbae;--grill:#9e7657;--weave:var(--basket);--rim:#68462a}
+.stack .cloth span{top:1.5cqw;font-size:5.4cqw}
+.stack .cab0 .cloth span{font-size:6.6cqw}
+.stack .cab10 .cloth span,.stack .cab1 .cloth span,.stack .cab6 .cloth span,.stack .cab12 .cloth span{font-size:3.3cqw}
+.stack .noCab{display:none}
+.stack:has(.noCab){top:15%}
+.stack .cab8 .cloth span,.stack .cab7 .cloth span,.stack .cab13 .cloth span,.stack .cab14 .cloth span{font-size:5.5cqw}
+.cabview .noCab{display:grid;place-items:center;aspect-ratio:1.2;border:1px dashed #ffffff32;border-radius:1.5cqw;color:#cdc6bc;background:#07070755;letter-spacing:.15em;text-transform:uppercase}

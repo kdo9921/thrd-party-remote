@@ -67,14 +67,31 @@ function render(){
  $('main').innerHTML=`<div class="picker">${picker}</div><div class="stage">${hero}</div>`
 }
 function screws(){return '<b class="screw"></b>'.repeat(4)}
+// Decorative hardware. Only the five THR controls are interactive.
+const corners='<div class="guards" aria-hidden="true">'+ '<i></i>'.repeat(4)+'</div>'
 function speaker(id){
- const n=Number(cabs[id][0].match(/(\d)×/)?.[1]||0)
- return `<div class="speaker n${n} cab${id}"><div class="cloth">${'<b></b>'.repeat(n)}<span>${n?cabs[id][1]:'BYPASS'}</span></div></div>`
+ const [name,ref]=cabs[id],n=Number(name.match(/(\d)×/)?.[1]||0)
+ if(!n)return '<div class="noCab"><span>Cabinet bypass</span></div>'
+ return `<div class="speaker n${n} cab${id}" aria-label="${name}">
+   <div class="cloth">${'<b></b>'.repeat(n)}<span>${ref}</span><small>${name.split(' ').pop()}</small></div>
+   ${corners}</div>`
+}
+function hardware(a){
+ const rocker=a.design==='brit800'
+ if(!rocker&&a.skin!=='gold'&&a.skin!=='cream')return [
+   '<div class="pilot"><b></b><span>POWER</span></div>',
+   '<div class="jack"><b></b><span>INPUT</span></div>'
+ ]
+ const switches=['Power','Standby'].map(text=>`<div><b></b>${text}</div>`).join('')
+ const mark=rocker?'<strong>JCM 800<small>LEAD SERIES</small></strong>':'<em></em>'
+ return [`<div class="switches" aria-hidden="true">${switches}${mark}</div>`,
+  `<div class="sockets" aria-hidden="true">${(rocker?['High','Low']:['I','II']).map(t=>`<div>${t}<b></b>${rocker?'':'<b></b>'}</div>`).join('')}</div>`]
 }
 function amplifier(a){
- return `<section class="stack ${a.skin}"><div class="handle"><i></i></div>
+ const [power,inputs]=hardware(a)
+ return `<section class="stack ${a.skin} ${a.design}"><div class="handle"><i></i></div>
  <div class="head"><div class="trim"><div class="grille"><div class="badge">${a.badge}</div><span class="serial">${a.bank} &nbsp; • &nbsp; ${a.channel}</span></div>
- <div class="face">${screws()}<div class="pilot"><b></b><span>POWER</span></div><div class="knobs">${ampKnobs.map(knob).join('')}</div><div class="jack"><b></b><span>INPUT</span></div></div></div></div>
+ <div class="face">${screws()}${power}<div class="knobs">${ampKnobs.map(knob).join('')}</div>${inputs}</div></div>${corners}</div>
  <div class="feet"></div>${speaker(cab())}</section>`
 }
 const labels={Drive:'Gain',Mid:'Middle','@wetDry':'Mix',PreDelay:'Pre Delay',Pre:'Pre Delay',Thresh:'Threshold',Freq:'Rate'}

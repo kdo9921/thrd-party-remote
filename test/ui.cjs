@@ -208,7 +208,39 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.isVisible('#applying.show span'))
  await finish()
  assert.ok(await page.evaluate(()=>document.activeElement.dataset.key==='Drive'&&window.adjustCount===3))
+ // Render without dispatching edits so the same tone can exercise every skin.
+ for(const [width,height] of [[960,618],[1350,834]]){
+   await page.setViewportSize({width,height})
+   const failures=await page.evaluate(()=>{
+     const problems=[]
+     function exposed(el){
+       const r=el.getBoundingClientRect()
+       return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+     }
+     screen=2
+     for(const a of amps){
+       group(2)['@asset']=a.id
+       render()
+       const dials=all('.stack .dial')
+       if(!$('.stack.'+a.design)||dials.length!==5||!dials.every(exposed))problems.push(a.id)
+       if(a.channel==='Lead'){
+         if(all('.sockets b').length!==(a.bank==='Modern'?2:4))problems.push(a.bank+' sockets')
+         if(!!$('.switches strong')!==(a.bank==='Modern'))problems.push(a.bank+' panel')
+       }
+     }
+     screen=3
+     cabs.forEach(([name],i)=>{
+       group(3).SpkSimType=i
+       render()
+       const cabinet=$('.cabview .speaker,.cabview .noCab')
+       if(!cabinet||!exposed(cabinet)||all('.cabview .cloth b').length!==(parseInt(name.split(' ').pop())||0)
+          ||!all('.cabview .cablist button').every(exposed))problems.push(name)
+     })
+     return problems
+   })
+   assert.deepEqual(failures,[])
+ }
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+ <defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#252529"/><stop offset=".22" stop-color="#fff"/><stop offset=".55" stop-color="#abaeaf"/><stop offset=".79" stop-color="#414143"/><stop offset="1" stop-color="#19191b"/>
+  </linearGradient>
+  <path id="rib" d="M-14 0Q0 -8 14 0Q0 8 -14 0" fill="url(#steel)"/>
+ </defs>
+ <use href="#rib" transform="translate(12 12) rotate(-45)"/>
+ <use href="#rib" transform="translate(36 12) rotate(45)"/>
+ <use href="#rib" transform="translate(12 36) rotate(45)"/>
+ <use href="#rib" transform="translate(36 36) rotate(-45)"/>
+</svg>
