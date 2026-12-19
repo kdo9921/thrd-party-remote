@@ -17,7 +17,7 @@ const marks=[
  '<path d="M3 10v5m4-11v16m4-13v11m5-10v9m4-12v14m5-10v7m4-5v3"/>',
  '<path d="M2 13h3l3-9 4 16 3-13 3 11 3-9 3 7 2-6 1 3h3"/>'
 ]
-let factory=[],local=[],tone,origin,undo=[],redo=[],screen=2,side=0,other,port=false,live=false,working=false,timer,drag,readback
+let factory=[],local=[],tone,origin,undo=[],redo=[],screen=2,side=0,other,port=false,ready=false,connecting=false,live=false,working=false,timer,drag,readback
 const group=i=>tone.data.tone[groups[i]],amp=()=>model(tone),cab=()=>group(3).SpkSimType
 const dirty=()=>json(tone)!==json(origin)
 const pending=()=>dirty()||!!other&&json(other)!==json(origin)&&!local.concat(factory).some(p=>json(p)===json(other))
@@ -35,7 +35,7 @@ function header(){
  <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>
  ${ib('undo','실행 취소','Undo2','',!undo.length)}${ib('redo','다시 실행','Redo2','',!redo.length)}<em></em>
  <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div></div>
- <div class="device">${button('usb','THR30II에서 현재 톤 읽기',icon('Usb',16)+'<span>'+(port?'THR30II':'USB')+'</span>',port?'found':'')}${button('live','실시간 기기 제어', '<i></i>LIVE',live?'active':'')}</div>`
+ <div class="device">${button('usb','THR30II에서 현재 톤 읽기',icon('Usb',16)+'<span>'+(connecting?'연결 중':ready?'THR30II':port?'다시 연결':'USB')+'</span>',ready?'found':'')}${button('live','실시간 기기 제어', '<i></i>LIVE',live?'active':'')}</div>`
 }
 function footer(){
  $('footer').innerHTML=pages.map((name,i)=>`<div class="block ${i===screen?'selected':''} ${enabled(i)?'lit':''}">
@@ -130,7 +130,7 @@ function send(){
     const target=fields(tone)
     readback=await native('adjust',{target})
    }catch(e){
-    live=false;readback=null;header();error(e)
+    ready=live=false;readback=null;header();error(e)
    }
  })
 }
@@ -148,16 +148,20 @@ function chooseFX(n){
  for(const k of keys(screen,id))after[k]=before[k]??(k==='Feedback'?.2:.5)
  tone.data.tone[groups[screen]]=after
 }
-async function read(){
- modal.close()
+async function read(automatic=false){
+ if(!automatic)modal.close()
  await run(async()=>{
+  connecting=true;live=false;readback=null;header()
   try{
    const raw=await native('read'),p=fromDevice(raw)
-   readback=raw;port=true;loadPreset(p,true);toast('THR30II에서 읽었습니다. LIVE를 켜면 조절한 값이 기기에 반영됩니다.')
+   readback=raw;port=ready=true
+   loadPreset(p,true)
+   toast('THR30II · 현재 톤을 읽었습니다. LIVE는 꺼져 있습니다.')
   }catch(e){
-   live=false;readback=null;header()
-   show('USB 연결 확인','<p>'+esc(e.message||e)+'</p><div class="actions">'+button('yamaha','Yamaha 앱 열기','THR Remote 열기')+button('read','다시 읽기','다시 읽기','primary')+'</div>')
-  }
+   ready=false
+   if(automatic)error(e)
+   else show('USB 연결 확인','<p>'+esc(e.message||e)+'</p><div class="actions">'+button('read','다시 읽기','다시 읽기','primary')+'</div>')
+  }finally{connecting=false;header()}
  })
 }
 const actions={
@@ -192,17 +196,16 @@ const actions={
  left:()=>cycle(-1),right:()=>cycle(1),
  amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.ref+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
- usb:()=>show('THR30II Wireless','<p>'+(port?'USB MIDI 포트가 감지됐습니다.':'USB 케이블을 연결하세요.')+' Yamaha THR Remote에서 USB 연결을 시작한 다음 현재 톤을 읽어 주세요.</p><div class="actions">'+button('yamaha','Yamaha 앱 열기','THR Remote 열기')+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
- yamaha:()=>native('yamaha'),
+ usb:()=>show('THR30II Wireless','<p>'+(ready?'앰프와 직접 연결되었습니다.':port?'USB 포트가 감지됐습니다. 현재 톤을 읽으면 연결을 다시 시도합니다.':'THR30II를 USB로 연결하고 전원을 켜세요.')+' Yamaha 앱은 열 필요가 없습니다.</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
  read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()},
  live:()=>{
    if(live){live=false;header();toast('LIVE 꺼짐 · 현재 기기 소리는 유지됩니다.');return}
    confirmBox('현재 화면의 <b>'+esc(tone.data.meta.name)+'</b> 톤을 THR30II에 적용합니다. 이후 노브에서 손을 떼거나 모델을 선택하면 소리가 바뀝니다. 볼륨을 먼저 낮춰 주세요. 사용자 메모리에는 저장되지 않습니다.','LIVE 켜기',async()=>{
     try{
      if(!readback)await run(async()=>{readback=await native('read');fromDevice(readback)})
-     port=true;live=true;header();await send()
+     port=ready=live=true;header();await send()
      if(live)toast('LIVE · THR30II 반영 확인')
-    }catch(e){live=false;readback=null;header();error(e)}
+    }catch(e){ready=live=false;readback=null;header();error(e)}
    })
  }
 }
@@ -289,33 +292,37 @@ document.onkeydown=e=>{
   move(d,norm(k,group(screen)[k])+(/Right|Up/.test(e.key)?1:-1)*(e.shiftKey?.001:.01));changed(old,false)
  }
 }
+let autoRead=false,checking=false
 async function poll(){
- if(working)return
+ if(working||checking)return
+ checking=true
  try{
-  const was=port;port=await native('status')
-  if(!port){
-   if(was)toast('USB 연결이 끊어졌습니다. Mac에서 계속 편집할 수 있습니다.',true)
+  const before=tone,state=await native('status')
+  if(working)return
+  const was=port,wasReady=ready
+  port=state!=='offline'
+  ready=state==='ready'
+  if(!ready){
    live=false;readback=null
+   if(!port&&was)toast('USB 연결이 끊어졌습니다. Mac에서 계속 편집할 수 있습니다.',true)
   }
-  if(was!==port)header()
- }catch(e){port=live=false;readback=null;header()}
+  if(was!==port||wasReady!==ready)header()
+  if(port&&!ready&&autoRead&&(!was||wasReady)){
+   if(tone!==before||pending()||modal.open||drag||other||undo.length||redo.length){
+    toast('USB 감지 · 편집을 유지합니다. 필요하면 USB 버튼에서 현재 톤을 읽어 주세요.')
+   }else await read(true)
+  }
+ }catch(e){port=ready=live=false;readback=null;header();error(e)}
+ finally{checking=false}
 }
 async function start(){
  const data=await native('init')
  for(const text of data.factory){try{factory.push(validate(JSON.parse(text)))}catch(e){console.warn(e)}}
  local=JSON.parse(data.local).map(validate)
  loadPreset(local[0]||factory.find(p=>p.data.meta.name==='Plexity')||factory[0]||starter())
- const initial=tone;await poll()
- if(port&&tone===initial&&!dirty()&&!modal.open&&!drag&&data.autoRead){
-  await run(async()=>{
-   try{
-    const raw=await native('read')
-    loadPreset(fromDevice(raw),true);readback=raw
-    toast('THR30II · 현재 톤을 읽었습니다. LIVE는 꺼져 있습니다.')
-   }catch(e){readback=null;toast('Mac 편집 모드 · Yamaha THR Remote 연결 후 USB 버튼에서 다시 읽어 주세요.',true)}
-  })
- }
- setInterval(poll,3500)
+ autoRead=data.autoRead
+ await poll()
+ setInterval(poll,1500)
 }
 function starter(){
  const p={name:'Plexi','Amp':'THR10_Lead',FX2:'Phaser',FX3:'TapeEcho',FX4:'StandardSpring'}

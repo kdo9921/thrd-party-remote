@@ -3,10 +3,19 @@ import CoreMIDI
 
 enum LinkError: String, Error {
     case disconnected = "THR30II USB MIDI를 찾을 수 없습니다."
-    case timeout = "THR 응답이 없습니다. Yamaha THR Remote에서 USB 연결을 완료한 뒤 다시 읽어 주세요."
+    case timeout = "앰프가 응답하지 않습니다. USB 연결과 앰프 전원을 확인하고 다시 읽어 주세요."
+    case firmware = "이 펌웨어의 USB MIDI 연결 방식을 지원하지 않습니다."
+    case session = "앰프가 USB MIDI 연결을 확인하지 않았습니다. 다른 편집기를 닫고 다시 읽어 주세요."
+    case symbols = "앰프에서 파라미터 목록을 읽지 못했습니다. USB를 다시 연결해 주세요."
     case invalid = "현재 THR 톤의 형식이나 모델 정보를 확인할 수 없습니다."
     case changed = "앰프 설정이 달라졌습니다. THR에서 다시 읽어 주세요."
     case mismatch = "기기 반영 결과가 다릅니다. LIVE를 중단했습니다. 현재 톤을 다시 읽어 주세요."
+}
+
+extension Array where Element == UInt8 {
+    func littleWord(_ i:Int) -> UInt32 {
+        UInt32(self[i]) | (UInt32(self[i+1])<<8) | (UInt32(self[i+2])<<16) | (UInt32(self[i+3])<<24)
+    }
 }
 
 final class Midi {
@@ -66,7 +75,8 @@ final class Midi {
             else if !buffer.isEmpty {
                 buffer.append(b)
                 if b == 0xf7 {
-                    if buffer.starts(with:header),buffer.count >= 15 {
+                    if (buffer.starts(with:header) && buffer.count >= 15) ||
+                       (buffer.count==17 && buffer.starts(with:[0xf0,0x7e]) && buffer[3]==6 && buffer[4]==2) {
                         replies.append(buffer)
                         lock.signal()
                     }
@@ -109,13 +119,18 @@ final class Midi {
     private func stop(){
         lock.lock();receiving=false;lock.unlock()
     }
-    private func next(_ deadline:Date) throws -> (UInt8, UInt8, [UInt8]) {
+    private func message(_ deadline:Date) throws -> [UInt8] {
         lock.lock()
         defer {lock.unlock()}
         while replies.isEmpty {
             if !lock.wait(until:deadline) {throw LinkError.timeout}
         }
-        let b=replies.removeFirst()
+        return replies.removeFirst()
+    }
+    private func next(_ deadline:Date) throws -> (UInt8, UInt8, [UInt8]) {
+        var b=try message(deadline)
+        while !b.starts(with:header) {b=try message(deadline)}
+        guard b[10]<16,b[11]<16 else {throw LinkError.invalid}
         let n=Int(b[10])*16+Int(b[11])+1
         guard b.count == 13+8*((n+6)/7) else {throw LinkError.invalid}
         var data=[UInt8]()
@@ -125,27 +140,77 @@ final class Midi {
         }
         return (b[7],b[9],data)
     }
-    func read() throws -> [UInt8] {
-        start()
-        defer {stop()}
-        try frame(1,[12,4,UInt32.max])
-        var patch=[UInt8]()
-        let until=Date().addingTimeInterval(1.5)
-        var part:UInt8=0
-        while Date()<until {
-            let (type,num,bytes)=try next(until)
-            if type != 1 {continue}
-            guard num==part, part<10 else {throw LinkError.invalid}
-            patch+=bytes
-            part+=1
-            if patch.count>=8 {
-                let expected=8+Int(patch[4])+256*Int(patch[5])
-                guard patch.count<=expected else {throw LinkError.invalid}
-                if patch.count==expected {return patch}
+    private func response(_ group:UInt8) throws -> UInt32 {
+        let deadline=Date().addingTimeInterval(1)
+        while Date()<deadline {
+            let (kind,index,data)=try next(deadline)
+            if kind==group && index==0 && data.count==12 &&
+               data.starts(with:[1,0,0,0,4,0,0,0]) {
+                return data.littleWord(8)
             }
-            if bytes.count<256 {throw LinkError.invalid}
         }
         throw LinkError.timeout
+    }
+
+    // THR-II startup messages per SYSEX_PROTOCOL_THR30II, pp. 2 and 9–10.
+    // MIDI session setup is separate from parameter or user-memory changes.
+    func connect() throws -> UInt32 {
+        start()
+        defer {stop()}
+        try send([0xf0,0x7e,0x7f,6,1,0xf7])
+        let until=Date().addingTimeInterval(1)
+        while true {
+            let msg=try message(until)
+            if msg.count==17 && msg[1]==0x7e && Array(msg[5..<12])==[0,1,12,0x24,0,2,0] {break}
+            if Date()>=until {throw LinkError.timeout}
+        }
+        Thread.sleep(forTimeInterval:0.12)
+        try frame(0,[1,0])
+        let version=try response(0)
+        let profile:UInt32
+        switch version {
+        case 0x01300063: profile=0x686fbeeb
+        case 0x0131006b: profile=0x9809eb24
+        case 0x01400061: profile=0x7986615c
+        case 0x01420067,0x01430062,0x01440061,0x01500062: profile=0xdd54cd72
+        default: throw LinkError.firmware
+        }
+        try frame(0,[4,4])
+        Thread.sleep(forTimeInterval:0.008)
+        try frame(0,[profile])
+        guard try response(0)==0 else {throw LinkError.session}
+        try frame(1,[1,0])
+        guard try response(1)==version else {throw LinkError.session}
+        return version
+    }
+
+    // Both downloads use a length-prefixed series of numbered frames.
+    private func download(_ group:UInt8,_ request:[UInt32],limit:Int) throws -> [UInt8] {
+        start()
+        defer {stop()}
+        try frame(group,request)
+        var bytes=[UInt8]()
+        let until=Date().addingTimeInterval(group==0 ? 3 : 1.5)
+        var part:UInt8=0
+        while Date()<until {
+            let (type,num,data)=try next(until)
+            if type != group {continue}
+            if part==0 && data.count<256 {continue}
+            guard num==part else {throw LinkError.invalid}
+            bytes+=data
+            part+=1
+            let expected=8+Int(bytes.littleWord(4))
+            guard bytes.littleWord(0)==1,bytes.count<=expected,expected<=limit else {throw LinkError.invalid}
+            if bytes.count==expected {return bytes}
+            guard data.count==256 else {throw LinkError.invalid}
+        }
+        throw LinkError.timeout
+    }
+    func symbolData() throws -> [UInt8] {
+        Array(try download(0,[3,0],limit:24576).dropFirst(8))
+    }
+    func read() throws -> [UInt8] {
+        try download(1,[12,4,UInt32.max],limit:4096)
     }
     func adjust(_ fields:[UInt32])throws{
         let model=fields.count==2
@@ -160,21 +225,55 @@ final class Midi {
 final class Device {
     private var midi:Midi?
     private var previous:Tone?
+    private var symbols=[String]()
+    private func reset(){
+        previous=nil
+        midi=nil
+        symbols=[]
+    }
+    func status()->String {
+        if let midi, !midi.online {reset()}
+        if previous != nil {return "ready"}
+        return Midi.endpoints()==nil ? "offline" : "detected"
+    }
+    private func open()throws->Midi {
+        if let midi,midi.online,!symbols.isEmpty {return midi}
+        reset()
+        let link=try Midi()
+        let version=try link.connect()
+        symbols = version==0x01500062 ? Tone.usb150b : try Tone.parseSymbols(link.symbolData())
+        midi=link
+        return link
+    }
     private func snapshot(_ midi:Midi)throws->Tone{
-        do{return try Tone(midi.read())}
+        do{return try Tone(midi.read(),symbols:symbols)}
         catch LinkError.timeout{
             guard midi.online else {throw LinkError.disconnected}
             Thread.sleep(forTimeInterval:0.1)
-            return try Tone(midi.read())
+            return try Tone(midi.read(),symbols:symbols)
         }
     }
     func read()throws->Fields{
+        // A power cycle can reuse the same CoreMIDI endpoint. Reopen once on
+        // a read timeout, never replay a partially transmitted edit.
         previous=nil
-        if midi?.online != true {midi=try Midi()}
-        guard let midi else {throw LinkError.disconnected}
-        let current=try snapshot(midi)
-        previous=current
-        return current.values
+        for attempt in 0...1 {
+            do {
+                let link=try open()
+                let current=try Tone(link.read(),symbols:symbols)
+                previous=current
+                return current.values
+            } catch {
+                reset()
+                if attempt==0,let failure=error as? LinkError,
+                   failure == .timeout || failure == .disconnected {
+                    Thread.sleep(forTimeInterval:0.25)
+                    continue
+                }
+                throw error
+            }
+        }
+        throw LinkError.timeout
     }
     // Only the active tone. Check for front-panel edits before sending changes.
     func apply(_ target:Fields)throws->Fields{

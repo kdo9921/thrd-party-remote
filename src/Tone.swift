@@ -14,13 +14,50 @@ struct Tone {
         "FX2":["Phaser","BiasTremolo","L6Flanger","StereoSquareChorus"],
         "FX3":["TapeEcho","L6DigitalDelay"],"FX4":["StandardSpring","SmallRoom1","LargePlate1","ReallyLargeHall"]
     ]
-    init(_ raw:[UInt8]) throws {
-        let url=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("CachedTHRSymbolTable")
-        guard let data=try? Data(contentsOf:url), data.count>8 else {throw LinkError.invalid}
-        let count=Int(data[0])+256*Int(data[1])
-        guard count>300,8+count*12<data.count else {throw LinkError.invalid}
-        let table=data.dropFirst(8+count*12).split(separator:0,omittingEmptySubsequences:false).map {String(decoding:$0,as:UTF8.self)}
-        guard table.count>=count else {throw LinkError.invalid}
+    // 1.50.0b sends only the last fragment of the symbol list over USB.
+    // Protocol IDs for the controls we support, scoped to this exact firmware.
+    static let usb150b:[String] = {
+        var table=[String](repeating:"",count:373)
+        let names:[Int:String]=[
+            74:"THR10C_Deluxe",76:"Master",79:"BassState",80:"MidState",81:"TrebleState",
+            82:"DriveState",83:"MasterState",84:"Bass",86:"Mid",87:"Treble",88:"Drive",
+            105:"Thresh",107:"Decay",113:"THR10C_Mini",120:"THR10X_Brown1",127:"THR10_Modern",
+            132:"THR10X_South",136:"THR10C_DC30",139:"THR10X_Brown2",143:"THR10_Flat",
+            147:"THR10_Aco_Condenser1",151:"THR10_Aco_Dynamic1",152:"THR10_Aco_Tube1",
+            153:"THR10_Lead",156:"THR30_Stealth",163:"THR30_SR101",168:"THR30_Blondie",
+            171:"THR10_Bass_Mesa",175:"THR30_FLead",178:"THR30_Carmen",180:"THR10_Flat_B",
+            181:"THR10_Flat_V",182:"THR10C_BJunior2",183:"THR10_Bass_Eden_Marcus",
+            184:"THR30_JKBass2",187:"THR10_Brit",189:"RedComp",190:"SustainState",
+            191:"LevelState",192:"Sustain",193:"Level",208:"Phaser",209:"SpeedState",
+            210:"FeedbackState",212:"Speed",214:"Feedback",220:"BiasTremolo",221:"DepthState",
+            224:"Depth",226:"L6Flanger",227:"FreqState",228:"Freq",230:"StereoSquareChorus",
+            231:"PreState",232:"Pre",235:"TapeEcho",236:"TimeState",237:"Time",
+            241:"L6DigitalDelay",243:"StandardSpring",244:"ToneState",246:"Tone",
+            249:"LargePlate1",250:"DecayState",251:"PreDelayState",252:"PreDelay",
+            254:"ReallyLargeHall",256:"SmallRoom1",260:"GateEnable",263:"SpkSimType",
+            264:"Y2GuitarFlow",265:"FX1",268:"Amp",270:"FX2",272:"FX2Mix",273:"FX3",
+            275:"FX3Mix",276:"FX4",280:"FX1EnableState",282:"FX2MixState",
+            283:"FX2EnableState",285:"FX3MixState",286:"FX3EnableState",289:"FX4EnableState",
+            291:"GateEnableState",294:"SpkSimTypeState",295:"ThreshState",296:"FX4WetSendState",
+            298:"FX4WetSend",302:"FX3Enable",303:"FX2Enable",304:"FX1Enable",306:"FX4Enable",
+            316:"GuitarProc"
+        ]
+        for (index,name) in names {table[index]=name}
+        return table
+    }()
+
+    static func parseSymbols(_ data:[UInt8])throws->[String] {
+        guard data.count>=8,Int(data.littleWord(4))==data.count else {throw LinkError.symbols}
+        let count=Int(data.littleWord(0)),base=8+12*count
+        guard count>0,base<data.count else {throw LinkError.symbols}
+        return try (0..<count).map { n in
+            let begin=base+Int(data.littleWord(8+12*n)),end=begin+Int(data.littleWord(16+12*n))
+            guard end<data.count,data[end]==0,let name=String(bytes:data[begin..<end],encoding:.utf8) else {throw LinkError.symbols}
+            return name
+        }
+    }
+    init(_ raw:[UInt8],symbols table:[String]) throws {
+        let count=table.count
         symbols=table
         func word(_ i:Int)->Int {Int(raw[i])+256*Int(raw[i+1])}
         func id(_ i:Int)throws->String {

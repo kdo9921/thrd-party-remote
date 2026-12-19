@@ -109,15 +109,13 @@ import UniformTypeIdentifiers
                 try json.write(to:file,atomically:true,encoding:.utf8)
                 reply(true,nil)
             }catch{reply(nil,error.localizedDescription)}
-        case "yamaha":
-            NSWorkspace.shared.openApplication(at:URL(fileURLWithPath:"/Applications/THR Remote.app"),configuration:NSWorkspace.OpenConfiguration()){_,err in reply(err==nil,err?.localizedDescription)}
         case "read","adjust","status":
             let target=args["target"] as? Fields
             if action=="adjust" {writing=true}
             io.async { [self] in
                 do {
                     let result:Any
-                    if action=="status" {result=Midi.endpoints() != nil}
+                    if action=="status" {result=device.status()}
                     else if action=="read" {result=try device.read()}
                     else if let target {result=try device.apply(target)}
                     else {throw LinkError.invalid}

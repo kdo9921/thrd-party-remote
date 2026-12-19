@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright')
 const dir='/Applications/THR Remote.app/Contents/Resources/'
-const factory=fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.readFileSync(dir+f,'utf8'))
+const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.readFileSync(dir+f,'utf8')):[]
 ;(async()=>{
  const browser=await chromium.launch()
  try{
@@ -12,12 +12,16 @@ const factory=fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.rea
  await page.addInitScript(factory=>{
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
- case 'init':return {factory,local:'[]'}
- case 'dirty':return true;case 'status':return !window.disconnected
+ case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:'[]',autoRead:true}
+ case 'dirty':return true;case 'status':return window.disconnected?'offline':window.linked?'ready':'detected'
  case 'export':window.exported=arg.data;return true
  case 'open':return window.exported
  case 'save':window.saved=arg.data;return true
- case 'read':return fields(tone)
+ case 'read':
+  window.reads=(window.reads||0)+1
+  if(window.failRead)throw Error('USB timeout')
+  window.linked=true
+  return {...fields(tone),name:tone.data.meta.name}
  case 'adjust':window.adjusted=arg.target;return arg.target
  default:throw Error(arg.action)
  }
@@ -26,6 +30,9 @@ const factory=fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.rea
  const click=a=>page.click('[data-act="'+a+'"]')
  const shot=async name=>{await page.mouse.move(0,0);await page.waitForTimeout(250);await page.screenshot({path:'build/'+name+'.png'})}
  await page.waitForSelector('.dial')
+ await page.waitForSelector('.device .found')
+ assert.equal(await page.evaluate(()=>window.reads===1&&!live&&!window.adjusted),true)
+ await page.evaluate(()=>{document.querySelector('#notice').className=''})
  await shot('Preview')
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
@@ -60,7 +67,33 @@ const factory=fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.rea
  await page.setViewportSize({width:960,height:618});await click('page2');await shot('Small')
  await click('page6');await shot('SmallFX')
  await click('page3');await shot('SmallCab')
+ // A reconnect must not discard local edits or enable LIVE.
+ assert.ok(await page.evaluate(async()=>{
+    const old=JSON.stringify(tone),n=window.reads
+    window.linked=window.disconnected=false;await poll()
+    return !ready&&!live&&window.reads===n&&JSON.stringify(tone)===old
+ }))
+ assert.ok(await page.evaluate(async()=>{
+    loadPreset(factory[0]||starter())
+    window.disconnected=true;await poll()
+    window.disconnected=false;window.failRead=true;await poll()
+    return !ready&&port&&!live
+ }))
+ await page.evaluate(()=>{window.failRead=false})
+ await click('usb');await click('read')
+ assert.ok(await page.evaluate(()=>ready&&!live))
+ assert.ok(await page.evaluate(async()=>{
+   window.disconnected=true;window.linked=false;await poll()
+   const n=window.reads
+   window.disconnected=false;await poll()
+   return ready&&!live&&window.reads===n+1
+ }))
+ // Startup with no Yamaha resources must still connect directly.
+ await page.goto('about:blank')
+ await page.goto('file://'+process.cwd()+'/web/index.html#no-yamaha')
+ await page.waitForSelector('.device .found')
+ assert.ok(await page.evaluate(()=>!factory.length&&ready&&readback&&!live&&window.reads===1&&!window.adjusted))
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, drag, undo/redo, A/B, models, bypass, save, import/export, mock LIVE and disconnect')
+ console.log('PASS',factory.length,'factory presets, drag, undo/redo, A/B, models, bypass, save, import/export, mock LIVE, reconnect, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
