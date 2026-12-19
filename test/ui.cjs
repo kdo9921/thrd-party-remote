@@ -55,6 +55,11 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.waitForSelector('.device .found')
  assert.equal(await page.evaluate(()=>window.reads===1&&ready&&!window.adjusted),true)
  await page.evaluate(()=>{document.querySelector('#notice').className=''})
+ assert.deepEqual(await page.evaluate(()=>[
+  ...[0,.29,.5799,Math.fround(.7),.99999,1].map(v=>display('Drive',v)),
+  display('Thresh',-38.91),display('Thresh',Math.fround(-38.2))
+ ]),['0.0','2.9','5.7','7.0','9.9','10.0','-39.0 dB','-38.2 dB'])
+ assert.ok(await page.evaluate(()=>all('.dial output').every(o=>/^\d+\.\d$/.test(o.textContent))))
  await shot('Preview')
  await click('amps');await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
@@ -103,6 +108,10 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.mouse.move(box.x+28,box.y+28);await page.mouse.down();await page.mouse.move(box.x+28,box.y+110);await page.mouse.up()
  const newGain=await val()
  assert.ok(newGain<gain)
+ const drive=page.locator('[data-key=Drive]')
+ assert.equal(await drive.locator('output').textContent(),(Math.floor(newGain*100+1e-10)/10).toFixed(1))
+ assert.equal(await drive.getAttribute('aria-valuetext'),await drive.locator('output').textContent())
+ assert.equal(await page.evaluate(()=>adjusted['Amp.Drive']),newGain)
  await click('undo');assert.equal(await val(),gain)
  await click('redo');assert.equal(await val(),newGain)
  await click('B');assert.equal(await val(),gain)

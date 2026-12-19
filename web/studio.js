@@ -111,7 +111,13 @@ function amplifier(a){
 }
 const labels={Drive:'Gain',Mid:'Middle','@wetDry':'Mix',PreDelay:'Pre Delay',Pre:'Pre Delay',Thresh:'Threshold',Freq:'Rate'}
 const norm=(k,v)=>k==='Thresh'?1+v/96:v
-const display=(k,v)=>k==='Thresh'?v.toFixed(1)+' dB':(10*v).toFixed(2)
+function display(k,v){
+ const db=k==='Thresh',scale=db?10:100
+ const lower=Math.floor(v*scale),boundary=(lower+1)/scale
+ // Exact dial steps may sit just below the boundary in JS or THR Float32.
+ const tenths=v===boundary||v===Math.fround(boundary)?lower+1:lower
+ return (tenths/10).toFixed(1)+(db?' dB':'')
+}
 function knob(k){
  const value=group(screen)[k],v=norm(k,value),label=labels[k]||k
  return `<div class="dial" data-key="${k}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${v*10}" aria-valuetext="${display(k,value)}" style="--deg:${v*280-140}deg"><div class="scale">${Array.from({length:11},(_,i)=>`<span style="--angle:${i*28-140}deg"><b>${i}</b></span>`).join('')}<div class="wheel"><div class="cap"></div><i></i></div></div><label>${label}</label><output>${display(k,value)}</output></div>`
