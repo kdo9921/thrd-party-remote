@@ -70,10 +70,10 @@ function screws(){return '<b class="screw"></b>'.repeat(4)}
 // Decorative hardware. Only the five THR controls are interactive.
 const corners='<div class="guards" aria-hidden="true">'+ '<i></i>'.repeat(4)+'</div>'
 function speaker(id){
- const [name,ref]=cabs[id],n=Number(name.match(/(\d)×/)?.[1]||0)
+ const [name,,badge,plate]=cabs[id],n=Number(name.match(/(\d)×/)?.[1]||0)
  if(!n)return '<div class="noCab"><span>Cabinet bypass</span></div>'
  return `<div class="speaker n${n} cab${id}" aria-label="${name}">
-   <div class="cloth">${'<b></b>'.repeat(n)}<span>${ref}</span><small>${name.split(' ').pop()}</small></div>
+   <div class="cloth">${'<b></b>'.repeat(n)}${badge?'<span>'+badge+'</span>':''}${plate?'<small>'+plate+'</small>':''}</div>
    ${corners}</div>`
 }
 function hardware(a){
@@ -82,7 +82,7 @@ function hardware(a){
    '<div class="jack"><b></b><span>INPUT</span></div>'
  ]
  if(a.design==='brit800')return [
-   '<div class="switches" aria-hidden="true"><div><b></b>Power</div><div><b></b>Standby</div><strong>JCM 800<small>LEAD SERIES</small></strong></div>',
+   '<div class="switches" aria-hidden="true"><div><b></b>Power</div><div><b></b>Standby</div><strong>'+a.badge+'<small>LEAD SERIES</small></strong></div>',
    '<div class="sockets" aria-hidden="true"><div>High<b></b></div><div>Low<b></b></div></div>'
  ]
  return [
@@ -90,10 +90,21 @@ function hardware(a){
    '<div class="sockets" aria-hidden="true"><div><b></b><b></b></div><span>Inputs</span><div><b></b><b></b></div></div>'
  ]
 }
+function fascia(a){
+ const badge='<div class="badge">'+a.badge+'</div>'
+ if(a.skin==='ivory'||a.design==='stealth'){
+   const ch=a.design==='brown'?2:3
+   return '<div class="braces"></div>'+badge+'<div class="channel">CH '+ch+'</div>'
+ }
+ if(a.skin==='wood')return '<div class="meter">VU</div>'+badge+'<div class="meter">VU</div>'
+ if(a.skin==='silver')return '<div class="eq"></div>'+badge+'<div class="eq"></div>'
+ if(a.design==='subway')return '<div class="vents"></div>'+badge+'<div class="statusLeds"></div>'
+ return badge
+}
 function amplifier(a){
  const [power,inputs]=hardware(a)
  return `<section class="stack ${a.skin} ${a.design}"><div class="handle"><i></i></div>
- <div class="head"><div class="trim"><div class="grille"><div class="badge">${a.badge}</div><span class="serial">${a.bank} &nbsp; • &nbsp; ${a.channel}</span></div>
+ <div class="head"><div class="trim"><div class="grille">${fascia(a)}</div>
  <div class="face">${screws()}${power}<div class="knobs">${ampKnobs.map(knob).join('')}</div>${inputs}</div></div>${corners}</div>
  <div class="feet"></div>${speaker(cab())}</section>`
 }
@@ -271,7 +282,7 @@ const actions={
  copy:()=>{other=copy(tone);highlight();toast(side?'B → A 복사 완료':'A → B 복사 완료')},
  A:()=>swap(0),B:()=>swap(1),
  left:()=>cycle(-1),right:()=>cycle(1),
- amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.ref+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
+ amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.badge+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
  usb:()=>show('THR30II Wireless','<p>'+esc(ready?'연결됨 · 편집한 설정이 바로 반영됩니다.':warning||'THR30II를 USB로 연결하고 전원을 켜세요.')+'</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
  read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()}

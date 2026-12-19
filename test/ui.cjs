@@ -218,13 +218,17 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
        return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
      }
      screen=2
+     const brands=/Marshall|Fender|Mesa|VOX|Matchless|EVH|KRANK|Yamaha|JCM\s*800|Blondie/i
      const plexis={}
      for(const a of amps){
        group(2)['@asset']=a.id
        render()
        const dials=all('.stack .dial')
        if(!$('.stack.'+a.design)||dials.length!==5||!dials.every(exposed))problems.push(a.id)
+       if($('.badge').textContent!==a.badge||brands.test($('.head').textContent)||!$('.reference').textContent.includes(a.ref))problems.push(a.id+' badge')
        if(a.channel==='Lead'){
+         const name={Classic:'Plexi',Boutique:'Plexi 1987X',Modern:'Brit 800'}[a.bank]
+         if($('.badge').textContent!==name||a.bank==='Modern'&&$('.switches strong').firstChild.textContent!==name)problems.push(a.bank+' lead label')
          if(a.bank!=='Modern'){
            const head=$('.head').getBoundingClientRect(),panel=$('.face').getBoundingClientRect()
            plexis[a.bank]={head,panel,cover:getComputedStyle($('.trim')).backgroundImage}
@@ -243,6 +247,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
        group(3).SpkSimType=i
        render()
        const cabinet=$('.cabview .speaker,.cabview .noCab')
+       if(brands.test(cabinet.textContent)||!$('.reference').textContent.includes(cabs[i][1]))problems.push(name+' reference')
        if(!cabinet||!exposed(cabinet)||all('.cabview .cloth b').length!==(parseInt(name.split(' ').pop())||0)
           ||!all('.cabview .cablist button').every(exposed))problems.push(name)
      })

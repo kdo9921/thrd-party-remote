@@ -61,7 +61,6 @@ main:after{z-index:3;background:linear-gradient(transparent 85%,#0008)}
 .trim{height:100%;border-radius:.95cqw;overflow:hidden;box-shadow:0 0 0 .17cqw #100f0e,0 0 0 .35cqw var(--piping),0 0 0 .46cqw #0009,0 2px 3px .5cqw #fff2}
 .grille{height:55%;position:relative;display:flex;align-items:center;justify-content:center;background:var(--fabric,var(--leather)),var(--cloth);background-blend-mode:var(--blend,overlay),normal;box-shadow:inset 0 5px 8px #000b,inset 0 -8px 13px #0006,inset 2px 2px 3px #0009;border-bottom:.22cqw solid var(--piping)}
 .badge{font-family:"SignPainter","Brush Script MT","Snell Roundhand",cursive;color:#fffbed;font-size:8.8cqw;line-height:1;transform:rotate(-6deg) skew(-6deg);text-shadow:0 1px #e0d8c9,0 2px #978977,1px 3px #594c38,1px 4px #000,1px 6px 5px #000b;-webkit-text-stroke:.07cqw #f7f3df}
-.serial{position:absolute;right:2.3%;bottom:10%;font:italic 1.22cqw Georgia;color:#d7c9ad;text-shadow:0 1px 2px #000}
 .face{height:45%;position:relative;display:flex;align-items:center;justify-content:space-evenly;color:var(--ink);background:linear-gradient(103deg,#0004,transparent 18%,#fff4 35%,transparent 65%,#0003 96%),repeating-linear-gradient(#fff1 0 1px,#00000008 1px 2px),var(--grain),var(--plate);background-blend-mode:normal,overlay,soft-light,normal;box-shadow:inset 0 .6cqw 1cqw -.28cqw #130b02bf,inset 0 -.25cqw .4cqw #20130373,inset .2cqw 0 .45cqw #130a0299,inset -.2cqw 0 .45cqw #130a0299}
 .screw{position:absolute;width:.77cqw;aspect-ratio:1;border-radius:50%;background:linear-gradient(32deg,transparent 41%,#12100e 45% 54%,#aaa 57%,transparent 63%),radial-gradient(ellipse at 40% 28%,#928778,#312c23 65%,#111);box-shadow:0 1px 1px #fffc,0 0 0 .08cqw #000a}
 .screw:nth-child(1),.screw:nth-child(2){top:.88cqw}.screw:nth-child(3),.screw:nth-child(4){bottom:.88cqw}
@@ -85,8 +84,8 @@ main:after{z-index:3;background:linear-gradient(transparent 85%,#0008)}
 .pilot b:after,.jack b:after,.foot b:after{content:'';width:76%;height:76%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0 7%,transparent 16%),repeating-conic-gradient(#fff2 0deg 5deg,#ff820121 5deg 10deg),radial-gradient(#fff8b4,#ff8731 40%,#d22b03 58%,#551100 75%);box-shadow:0 0 0 2px #611a00,0 0 1.8cqw .37cqw #ff4706bd}
 .jack b:after{background:radial-gradient(#070707 38%,#353434 44%,#070707 49%,#292722 60%,#959185);box-shadow:0 0 0 2px #111}
 .feet{height:1.5cqw;background:linear-gradient(90deg,transparent 6%,#080808 6% 13%,transparent 13% 87%,#080808 87% 94%,transparent 94%)}
-.stack:not(.gold,.bass) .cap,.fx .cap{background:radial-gradient(ellipse at 50% 0%,#454440,#161615 60%);box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #000,0 2px 3px black}
-.stack:not(.gold,.bass) .wheel i:before,.fx .wheel i:before{background:#fcf2d6;height:37%;box-shadow:0 1px 2px #000}
+:where(.stack:not(.gold,.bass)) .cap,.fx .cap{background:radial-gradient(ellipse at 50% 0%,#454440,#161615 60%);box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #000,0 2px 3px black}
+:where(.stack:not(.gold,.bass)) .wheel i:before,.fx .wheel i:before{background:#fcf2d6;height:37%;box-shadow:0 1px 2px #000}
 footer{display:flex;align-items:center;justify-content:center;gap:2.4vw;position:relative;box-shadow:0 -6px 20px #0007}
 footer:before{content:'';position:absolute;left:8%;right:8%;height:2px;background:#090909;box-shadow:0 1px #ffffff20}
 .block{width:10.8vw;height:73%;position:relative;border-radius:9px;box-shadow:inset 0 1px #fff1,0 3px 5px #0005,0 0 0 1px #0f0f0f;background:linear-gradient(#303134,#222326);color:#c2c2c3}
