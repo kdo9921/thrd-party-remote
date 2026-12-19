@@ -2,6 +2,7 @@ import Foundation
 import CoreMIDI
 
 enum LinkError: String, Error {
+    case output = "본체 출력 음량을 확인하지 못했습니다."
     case disconnected = "THR30II USB MIDI를 찾을 수 없습니다."
     case timeout = "앰프가 응답하지 않습니다. USB 연결과 앰프 전원을 확인하고 다시 읽어 주세요."
     case firmware = "이 펌웨어의 USB MIDI 연결 방식을 지원하지 않습니다."
@@ -18,6 +19,27 @@ enum LinkError: String, Error {
 extension Array where Element == UInt8 {
     func littleWord(_ i:Int) -> UInt32 {
         UInt32(self[i]) | (UInt32(self[i+1])<<8) | (UInt32(self[i+2])<<16) | (UInt32(self[i+3])<<24)
+    }
+}
+
+// THR-II global output levels, independent of all tone and memory parameters.
+enum OutputChannel:String,CaseIterable {
+    case guitar="GuitarVolume", audio="AudioVolume"
+
+    func id(in symbols:[String]) throws -> UInt32 {
+        guard let id=symbols.firstIndex(of:rawValue) else {throw LinkError.output}
+        return UInt32(id)
+    }
+    static func decode(_ data:[UInt8]) throws -> Float? {
+        guard data.count==20,data.littleWord(0)==1,data.littleWord(4)==12,
+              data.littleWord(8)==0,data.littleWord(12)==4 else {return nil}
+        let level=Float(bitPattern:data.littleWord(16))
+        guard (0...1).contains(level) else {throw LinkError.output}
+        return level
+    }
+    func command(in symbols:[String],ticks:Int)throws->[UInt32] {
+        guard (0...100).contains(ticks) else {throw LinkError.invalid}
+        return try [.max,id(in:symbols),4,(Float(ticks)/100).bitPattern]
     }
 }
 
@@ -248,6 +270,21 @@ final class Midi {
     func read(_ slot:UInt32 = .max) throws -> [UInt8] {
         try download(1,[12,4,slot],limit:4096)
     }
+    func output(_ channel:OutputChannel,symbols:[String])throws->Float {
+        guard online else {throw LinkError.disconnected}
+        let id=try channel.id(in:symbols)
+        start()
+        defer {stop()}
+        try frame(0,[9,8])
+        Thread.sleep(forTimeInterval:0.008)
+        try frame(0,[.max,id])
+        let deadline=Date().addingTimeInterval(0.4)
+        while Date()<deadline {
+            let (kind,index,data)=try next(deadline)
+            if kind==0,index==0,let value=try OutputChannel.decode(data) {return value}
+        }
+        throw LinkError.timeout
+    }
     func adjust(_ fields:[UInt32])throws{
         guard online else {throw LinkError.disconnected}
         let model=fields.count==2
@@ -370,6 +407,32 @@ final class Device {
             try midi.upload(slot,payload:payload)
             _=try Self.confirmed(expected){try Tone(midi.read(slot),symbols:symbols)}
         } catch {throw LinkError.unconfirmed}
+    }
+
+    func outputs()throws->[String:Float] {
+        guard let midi,previous != nil else {throw LinkError.disconnected}
+        var levels=[String:Float]()
+        for channel in OutputChannel.allCases {
+            levels[channel.rawValue]=try midi.output(channel,symbols:symbols)
+        }
+        return levels
+    }
+
+    func setOutput(_ channel:OutputChannel,ticks:Int,expected:Float)throws->Float {
+        guard let midi,previous != nil else {throw LinkError.disconnected}
+        let command=try channel.command(in:symbols,ticks:ticks)
+        // Never overwrite a more recent physical knob move with a stale screen value.
+        let before=try midi.output(channel,symbols:symbols)
+        guard abs(before-expected)<0.0001 else {throw LinkError.changed}
+        if abs(before-Float(ticks)/100)<0.0001 {return before}
+        try midi.adjust(command)
+        for delay in [0.0,0.08,0.2] {
+            if delay>0 {Thread.sleep(forTimeInterval:delay)}
+            let actual=try midi.output(channel,symbols:symbols)
+            if abs(actual-Float(ticks)/100)<=1/255 {return actual}
+            if abs(actual-before)>0.0001 {break}
+        }
+        throw LinkError.output
     }
 
     // Only the active tone. Check for front-panel edits before sending changes.

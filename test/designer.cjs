@@ -15,6 +15,7 @@ const {pathToFileURL}=require('node:url')
     switch(arg.action){
      case 'init':return {factory:[],local:'[]'}
      case 'status':return 'ready'
+     case 'outputs':return {GuitarVolume:.35,AudioVolume:.4}
      case 'read':return {...fields(starter()),name:'Secret name'}
      case 'adjust':writes.push(arg.target);return arg.target
      case 'memories':return []
@@ -46,9 +47,10 @@ const {pathToFileURL}=require('node:url')
    await page.setViewportSize({width,height:618})
    assert.ok(await page.evaluate(()=>{
     const ai=document.querySelector('.designer-open'),box=ai.getBoundingClientRect()
+    const outputs=document.querySelector('.outputs'),last=outputs.lastElementChild.getBoundingClientRect()
     const compare=document.querySelector('.compare'),device=document.querySelector('.device').getBoundingClientRect()
     return compare.nextElementSibling===ai&&compare.getBoundingClientRect().right<box.left&&
-     box.right<device.left&&device.right<=innerWidth&&
+     box.right<device.left&&device.right<outputs.getBoundingClientRect().left&&last.right<=innerWidth&&
      ai.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))
    }),'AI button position at '+width)
    if(width===1440||width===960)await page.locator('header').screenshot({path:'build/ai-header-'+width+'.png'})

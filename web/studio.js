@@ -43,6 +43,7 @@ function header(){
  <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div>
  ${button('designer','AI Tone Designer',svg('<path d="M9 4Q9 12 1 13Q9 14 9 22Q10 14 18 13Q10 12 9 4ZM18 1v8m-4-4h8"/>',17)+'<span>AI</span>','designer-open')}</div>
  <div class="device">${connection()}</div>`
+ outputs.mount($('header'))
 }
 function footer(){
  $('footer').innerHTML=pages.map((name,i)=>`<div class="block ${i===screen?'selected':''} ${enabled(i)?'lit':''}">
@@ -458,6 +459,7 @@ async function read(automatic=false){
   interrupted(e)
  }finally{
   connecting=false;header()
+  if(ready)outputs.refresh()
  }
 }
 const actions={
@@ -632,7 +634,8 @@ async function poll(){
    interrupted('앰프의 현재 설정을 다시 확인합니다.')
    return
   }
-  if(!ready&&!modal.open&&!drag)await read(true)
+  if(ready)outputs.refresh()
+  else if(!modal.open&&!drag)await read(true)
  }catch(e){if(ticket===epoch)interrupted(e)}
  finally{checking=false}
 }

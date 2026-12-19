@@ -49,6 +49,25 @@ extension Tone {
 
     static func main() throws {
         try checkMemoryFrames()
+        for (channel,id) in [(OutputChannel.guitar,UInt32(341)),(.audio,331)] {
+            for n in [0,35,40,100] {
+                let f=Float(n)/100
+                let cmd=try channel.command(in:Tone.usb150b,ticks:n)
+                precondition(cmd==[UInt32.max,id,4,f.bitPattern])
+                let decoded=try OutputChannel.decode(Midi.bytes([1,12,0,4,f.bitPattern]))
+                precondition(decoded==f)
+            }
+            for n in [-1,101] {
+                do{_=try channel.command(in:Tone.usb150b,ticks:n);fatalError("Invalid output")}catch LinkError.invalid{}
+            }
+            do{_=try channel.id(in:[]);fatalError("Missing symbol")}catch LinkError.output{}
+        }
+        for n in [Float.nan,Float.infinity,-0.1,1.01] {
+            do{_=try OutputChannel.decode(Midi.bytes([1,12,0,4,n.bitPattern]));fatalError("Invalid output reply")}catch LinkError.output{}
+        }
+        let ack=try OutputChannel.decode(Midi.bytes([1,4,0]))
+        precondition(ack==nil)
+        print("PASS independent THR output IDs, global commands, limits and replies")
         let cabinet="GuitarProc.SpkSimType"
         let threshold="GuitarProc.Thresh",decay="GuitarProc.Decay"
         let amp="THR10_Lead",gate="GuitarProc.GateEnable"

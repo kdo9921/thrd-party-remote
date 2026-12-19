@@ -228,3 +228,43 @@ dialog p{overflow-wrap:anywhere}
 }
 @media(max-width:1110px){header{gap:1vw;padding-inline:1.3vw}.brand{font-size:21px}.rack{width:23vw}}
 @media(max-width:1010px){.device button span{display:none}.tools button{min-width:27px}}
+
+/* The two physical volume knobs sit outside the preset controls. */
+.outputs{display:flex;align-items:center;gap:10px;flex:none;padding-left:clamp(10px,1.15vw,20px);border-left:1px solid var(--line)}
+.output-knob{--size:clamp(35px,5.1vh,43px);display:grid;justify-items:center;gap:4px;width:48px;cursor:ns-resize;touch-action:none;border-radius:6px}
+.output-knob span{font-size:9px;line-height:11px;letter-spacing:.1em;font-weight:650;color:#d9d5cf}
+.output-knob>div{width:var(--size);height:var(--size);position:relative;display:grid;place-items:center;border-radius:50%;
+ background:conic-gradient(from 220deg,var(--orange) 0deg var(--sweep),#55565a var(--sweep) 280deg,transparent 280deg)}
+.output-knob b{position:absolute;inset:3px;border-radius:50%;display:grid;place-items:center;
+ font-size:12px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-weight:600;color:#f7f4ee;
+ background:linear-gradient(#414247,#212226);box-shadow:0 0 0 1px #0c0c0d,inset 0 1px 1px #fff3,0 2px 4px #0007}
+.output-knob>div:after{content:'';position:absolute;inset:-1px calc(50% - 1.5px) auto;height:5px;border-radius:1px;background:#ffdeac;
+ transform-origin:50% calc(var(--size)/2 + 1px);transform:rotate(calc(var(--sweep) - 140deg))}
+.output-knob:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.output-knob:hover b,.output-knob:active b{color:var(--orange)}
+.output-knob[aria-disabled=true]{opacity:.45;cursor:default}
+.output-knob[aria-disabled=true]>div:after{display:none}
+@media(max-width:1470px){
+ header{gap:1vw;padding-inline:1.6vw}
+ .rack{width:24vw}
+}
+@media(max-width:1230px){
+ .outputs{padding-left:8px;gap:5px}
+ .tools em{margin-inline:.28vw}
+ .device button span{display:none}
+}
+@media(max-width:1110px){
+ header{gap:.8vw;padding-inline:1.1vw}
+ .rack{width:21vw}
+ .tools button{min-width:27px}
+ .device button:last-child{padding-inline:7px}
+ .output-knob{width:43px}
+}
+@media(max-width:1020px){
+ .memory{gap:3px}
+ .rack>button:not(.preset){min-width:24px}
+ .preset{padding-inline:4px;gap:3px}
+ .preset>svg:first-child{display:none}
+ .tools em{margin-inline:1px}
+ .device button>svg{display:none}
+}

@@ -126,7 +126,7 @@ import UniformTypeIdentifiers
                 try json.write(to:file,atomically:true,encoding:.utf8)
                 reply(true,nil)
             }catch{reply(nil,error.localizedDescription)}
-        case "read","adjust","status","memories","recall","assign":
+        case "read","adjust","status","memories","recall","assign","outputs","setOutput":
             let write=["adjust","recall","assign"].contains(action)
             guard !writing else {reply(nil,"적용 중입니다.");return}
             if write {writing=true}
@@ -135,6 +135,12 @@ import UniformTypeIdentifiers
                 do {
                     let result:Any
                     switch action {
+                    case "outputs": result=try device.outputs()
+                    case "setOutput":
+                        guard let name=args["channel"] as? String,let channel=OutputChannel(rawValue:name),
+                              let ticks=args["ticks"] as? Int,let expected=args["expected"] as? NSNumber,
+                              (0...1).contains(expected.doubleValue) else {throw LinkError.invalid}
+                        result=try device.setOutput(channel,ticks:ticks,expected:expected.floatValue)
                     case "status": result=device.status()
                     case "read": result=try device.read()
                     case "adjust":

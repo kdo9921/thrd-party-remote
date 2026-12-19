@@ -42,7 +42,7 @@ struct Tone {
             283:"FX2EnableState",285:"FX3MixState",286:"FX3EnableState",289:"FX4EnableState",
             291:"GateEnableState",294:"SpkSimTypeState",295:"ThreshState",296:"FX4WetSendState",
             298:"FX4WetSend",302:"FX3Enable",303:"FX2Enable",304:"FX1Enable",306:"FX4Enable",
-            316:"GuitarProc"
+            316:"GuitarProc",331:"AudioVolume",341:"GuitarVolume"
         ]
         for (index,name) in names {table[index]=name}
         return table

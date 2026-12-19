@@ -10,10 +10,19 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
  page.on('console',m=>console.log(m.text()))
  await page.addInitScript(factory=>{
+ window.levels={GuitarVolume:.35,AudioVolume:.4}
+ window.outputWrites=[]
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
  case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
  case 'favorites':sessionStorage.favorites=JSON.stringify(arg.keys);return true
+ case 'outputs':return {...window.levels}
+ case 'setOutput':{
+  window.outputWrites.push(arg)
+  if(window.pauseOutput)await new Promise(r=>window.finishOutput=r)
+  if(arg.expected!==window.levels[arg.channel])throw Error('physical control moved')
+  return window.levels[arg.channel]=arg.ticks/100
+ }
  case 'dirty':return true;case 'status':return window.disconnected?'offline':window.linked?'ready':'detected'
  case 'export':window.exported=arg.data;return true
  case 'open':return window.exported
@@ -54,6 +63,32 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.waitForSelector('.dial')
  await page.waitForSelector('.device .found')
  assert.equal(await page.evaluate(()=>window.reads===1&&ready&&!window.adjusted),true)
+ // Output volume is independent of patch history and cannot queue across reconnects.
+ const guitar=page.locator('[data-channel=GuitarVolume]'),audio=page.locator('[data-channel=AudioVolume]')
+ const originalPatch=await page.evaluate(()=>json(tone))
+ assert.equal(await guitar.getAttribute('aria-valuetext'),'3.5')
+ assert.equal(await audio.getAttribute('aria-valuetext'),'4.0')
+ await guitar.press('ArrowUp')
+ assert.deepEqual(await page.evaluate(()=>window.levels),{GuitarVolume:.36,AudioVolume:.4})
+ const audioBounds=await audio.boundingBox()
+ await page.mouse.move(audioBounds.x+18,audioBounds.y+20)
+ await page.mouse.down()
+ await page.mouse.move(audioBounds.x+18,audioBounds.y+35)
+ await page.mouse.up()
+ assert.deepEqual(await page.evaluate(()=>window.levels),{GuitarVolume:.36,AudioVolume:.35})
+ assert.ok(await page.evaluate(p=>json(tone)===p&&!dirty()&&!undo.length&&!window.adjusted,originalPatch))
+ await page.evaluate(()=>{window.levels.GuitarVolume=.28;return outputs.refresh()})
+ assert.equal(await guitar.getAttribute('aria-valuetext'),'2.8')
+ await page.evaluate(()=>{window.pauseOutput=true})
+ await guitar.press('ArrowRight');await guitar.press('ArrowRight');await guitar.press('ArrowRight')
+ await page.evaluate(()=>{window.pauseOutput=false;window.finishOutput()})
+ await page.waitForFunction(()=>window.levels.GuitarVolume===.31)
+ assert.deepEqual(await page.evaluate(()=>window.outputWrites.map(o=>o.ticks)),[36,35,29,31])
+ await page.evaluate(()=>{window.levels.AudioVolume=.2})
+ await audio.press('ArrowUp')
+ await page.waitForFunction(()=>document.querySelector('[data-channel=AudioVolume] b').textContent==='2.0')
+ assert.ok(await page.evaluate(()=>ready&&window.levels.AudioVolume===.2&&!window.adjusted))
+ console.log('PASS output drag, keys, coalescing, physical changes and stale edit rejection')
  await page.evaluate(()=>{document.querySelector('#notice').className=''})
  assert.deepEqual(await page.evaluate(()=>[
   ...[0,.29,.5799,Math.fround(.7),.99999,1].map(v=>display('Drive',v)),
@@ -208,6 +243,9 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('page3');await shot('SmallCab')
  // Do not replay stale edits. Recover from hardware and retain the draft in undo.
  assert.ok(await page.evaluate(()=>!!document.querySelector('.device .fault')))
+ assert.equal(await guitar.getAttribute('aria-disabled'),'true')
+ assert.equal(await audio.getAttribute('aria-valuetext'),'음량 확인 불가')
+ assert.equal(await audio.locator('b').textContent(),'—')
  const savedCount=await page.evaluate(()=>window.adjustCount)
  await page.evaluate(()=>{window.deviceTone={...fields(tone),name:'Hardware'}})
  await click('cab3')
@@ -218,6 +256,8 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.evaluate(()=>port&&!ready&&!!document.querySelector('.device .fault')))
  await page.evaluate(()=>{window.failRead=false})
  await page.waitForSelector('.device .found',{timeout:4500})
+ await page.waitForSelector('[data-channel=GuitarVolume][aria-disabled=false]')
+ assert.ok(await page.evaluate(()=>window.outputWrites.length===5&&window.levels.AudioVolume===.2))
  assert.ok(await page.evaluate(()=>ready&&sameTone(tone,fromDevice(window.deviceTone))&&undo.at(-1).data.tone.THRGroupCab.SpkSimType===3))
  assert.equal(await page.evaluate(()=>window.adjustCount),savedCount)
  await click('page2');await click('right')
