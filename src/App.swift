@@ -100,7 +100,7 @@ import UniformTypeIdentifiers
                 let files=(try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil)) ?? []
                 let factory=files.filter{$0.pathExtension=="thrl6p"}.sorted{$0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending}.compactMap{try? String(contentsOf:$0,encoding:.utf8)}
                 let local=FileManager.default.fileExists(atPath:file.path) ? try String(contentsOf:file,encoding:.utf8) : "[]"
-                reply(["factory":factory,"local":local,"autoRead":true],nil)
+                reply(["factory":factory,"local":local],nil)
             }catch{reply(nil,error.localizedDescription)}
         case "save":
             do {

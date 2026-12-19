@@ -8,8 +8,9 @@ enum LinkError: String, Error {
     case session = "앰프가 USB MIDI 연결을 확인하지 않았습니다. 다른 편집기를 닫고 다시 읽어 주세요."
     case symbols = "앰프에서 파라미터 목록을 읽지 못했습니다. USB를 다시 연결해 주세요."
     case invalid = "현재 THR 톤의 형식이나 모델 정보를 확인할 수 없습니다."
-    case changed = "앰프 설정이 달라졌습니다. THR에서 다시 읽어 주세요."
-    case mismatch = "기기 반영 결과가 다릅니다. LIVE를 중단했습니다. 현재 톤을 다시 읽어 주세요."
+    case changed = "앰프에서 설정이 바뀌었습니다."
+    case rejected = "앰프가 설정 변경을 거부했습니다."
+    case mismatch = "기기 반영 결과가 달라 현재 톤을 다시 읽습니다."
 }
 
 extension Array where Element == UInt8 {
@@ -215,10 +216,16 @@ final class Midi {
     func adjust(_ fields:[UInt32])throws{
         let model=fields.count==2
         guard model || fields.count==4 else {throw LinkError.invalid}
+        // Serialize writes against the THR's own acknowledgement, including
+        // the model switch that resets knobs before we restore them.
+        start()
+        defer {stop()}
         try frame(0,model ? [8,8]:[10,16])
         Thread.sleep(forTimeInterval:0.006)
         try frame(0,fields)
-        Thread.sleep(forTimeInterval:model ? 0.055 : 0.025)
+        guard try response(0)==0 else {throw LinkError.rejected}
+        // Some firmware acknowledges a command before the DSP is ready.
+        Thread.sleep(forTimeInterval:model ? 0.075 : 0.03)
     }
 }
 
@@ -233,7 +240,15 @@ final class Device {
     }
     func status()->String {
         if let midi, !midi.online {reset()}
-        if previous != nil {return "ready"}
+        // A port can still exist while the amp is silent or has been
+        // changed on its front panel. Prove readiness with a read, not a write.
+        if let midi,let previous {
+            do {
+                let actual=try Tone(midi.read(),symbols:symbols)
+                if previous.values.allSatisfy({actual.matches($0.key,$0.value)}) {return "ready"}
+                self.previous=nil
+            } catch {reset()}
+        }
         return Midi.endpoints()==nil ? "offline" : "detected"
     }
     private func open()throws->Midi {
@@ -283,10 +298,23 @@ final class Device {
         guard old.values.allSatisfy({current.matches($0.key,$0.value)}) else {throw LinkError.changed}
         let commands=try Self.commands(from:current,to:target)
         for cmd in commands {try midi.adjust(cmd)}
-        let result=try snapshot(midi)
-        guard Self.verified(result,for:target) else {throw LinkError.mismatch}
+        let result=try Self.confirmed(target) {
+            guard midi.online else {throw LinkError.disconnected}
+            return try snapshot(midi)
+        }
         previous=result
         return result.values
+    }
+
+    // A successful read may still contain the preceding tone. Poll only
+    // on a mismatch. Never replay the writes or relax explicit settings.
+    static func confirmed(_ target:Fields,read:()throws->Tone)throws->Tone {
+        for delay in [0.0,0.08,0.22] {
+            if delay>0 {Thread.sleep(forTimeInterval:delay)}
+            let result=try read()
+            if verified(result,for:target) {return result}
+        }
+        throw LinkError.mismatch
     }
 
     static func verified(_ result:Tone,for target:Fields)->Bool {
@@ -294,6 +322,8 @@ final class Device {
         // Require valid readback even when the device chooses these values.
         guard let cab=result.values["GuitarProc.SpkSimType"] as? NSNumber,
               (0...16).contains(cab.intValue),cab.doubleValue==Double(cab.intValue),
+              let gate=result.values["GuitarProc.GateEnable"] as? NSNumber,
+              gate.doubleValue==0 || gate.doubleValue==1,
               let threshold=result.values["GuitarProc.Thresh"] as? NSNumber,
               (-96...0).contains(threshold.doubleValue),
               let decay=result.values["GuitarProc.Decay"] as? NSNumber,
@@ -318,7 +348,7 @@ final class Device {
             let newModel=key.contains(".") && target[unit].map{!current.matches(unit,$0)} == true
             // A preset can request the prior values even though the amp
             // change will reset them, so send explicit values after the amp.
-            let ampDefault=ampChanged && ["GuitarProc.SpkSimType","GuitarProc.Thresh","GuitarProc.Decay"].contains(key)
+            let ampDefault=ampChanged && ["GuitarProc.SpkSimType","GuitarProc.GateEnable","GuitarProc.Thresh","GuitarProc.Decay"].contains(key)
             if !newModel && !ampDefault && current.matches(key,target[key]!) {return nil}
             return try current.command(key,target[key]!)
         }

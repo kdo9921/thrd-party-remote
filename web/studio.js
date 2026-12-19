@@ -17,7 +17,7 @@ const marks=[
  '<path d="M3 10v5m4-11v16m4-13v11m5-10v9m4-12v14m5-10v7m4-5v3"/>',
  '<path d="M2 13h3l3-9 4 16 3-13 3 11 3-9 3 7 2-6 1 3h3"/>'
 ]
-let factory=[],local=[],tone,origin,undo=[],redo=[],screen=2,side=0,other,port=false,ready=false,connecting=false,live=false,working=false,timer,drag,readback
+let factory=[],local=[],tone,origin,undo=[],redo=[],screen=2,side=0,other,port=false,ready=false,connecting=false,working=false,timer,drag,readback,warning="",retryTimer,checking=false,epoch=0
 const group=i=>tone.data.tone[groups[i]],amp=()=>model(tone),cab=()=>group(3).SpkSimType
 const dirty=()=>json(tone)!==json(origin)
 const pending=()=>dirty()||!!other&&json(other)!==json(origin)&&!local.concat(factory).some(p=>json(p)===json(other))
@@ -29,13 +29,18 @@ function toast(msg,bad=false){
  timer=setTimeout(()=>$('#notice').className='',bad?6500:2600)
 }
 const error=e=>toast(e?.message||String(e),true)
+function connection(){
+ const state=ready?'found':warning?'fault':connecting?'waiting':'offline'
+ const label=ready?'연결됨':warning?(port?'다시 연결 중':readback?'연결 끊김':'연결 안 됨'):connecting?'연결 중':'연결 안 됨'
+ return button('usb',label,icon('Usb',16)+'<span>'+(port?'THR30II':'USB')+'</span><i></i>'+label,state)
+}
 function header(){
  $('header').innerHTML=`<div class="brand"><strong>THR</strong><span>REMOTE</span></div>
  <div class="rack">${ib('prev','이전 프리셋','ChevronLeft')}${button('presets','프리셋 라이브러리',icon('Library')+'<b>'+esc(tone.data.meta.name)+(dirty()?' *':'')+'</b>'+icon('ChevronDown',15),'preset')}${ib('next','다음 프리셋','ChevronRight')}</div>
  <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>
  ${ib('undo','실행 취소','Undo2','',!undo.length)}${ib('redo','다시 실행','Redo2','',!redo.length)}<em></em>
  <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div></div>
- <div class="device">${button('usb','THR30II에서 현재 톤 읽기',icon('Usb',16)+'<span>'+(connecting?'연결 중':ready?'THR30II':port?'다시 연결':'USB')+'</span>',ready?'found':'')}${button('live','실시간 기기 제어', '<i></i>LIVE',live?'active':'')}</div>`
+ <div class="device">${connection()}</div>`
 }
 function footer(){
  $('footer').innerHTML=pages.map((name,i)=>`<div class="block ${i===screen?'selected':''} ${enabled(i)?'lit':''}">
@@ -113,7 +118,6 @@ function loadPreset(p){
 function selectPreset(p){
  modal.close()
  const go=()=>{
-  if(!live)readback=null
   loadPreset(p)
   return send()
  }
@@ -127,13 +131,14 @@ async function run(fn){
  try{await fn()}finally{working=false;document.body.classList.remove('busy')}
 }
 function send(followAmp=false){
- if(!live)return
+ if(!ready)return
+ epoch++
  return run(async()=>{
    try{
     const target=fields(tone)
     // THR changes these together with the amp. Preserve the user's amp
     // controls, but follow the actual cabinet and gate on direct edits.
-    const linked=[[3,'SpkSimType'],[0,'Thresh'],[0,'Decay']]
+    const linked=[0,3].flatMap(i=>keys(i,group(i)['@asset']).map(k=>[i,k]))
     if(followAmp)for(const [i,k] of linked)delete target[liveKey(i,k)]
     readback=await native('adjust',{target})
     if(followAmp){
@@ -142,7 +147,7 @@ function send(followAmp=false){
      render()
     }
    }catch(e){
-    ready=live=false;readback=null;header();error(e)
+    interrupted(e)
    }
  })
 }
@@ -160,21 +165,46 @@ function chooseFX(n){
  for(const k of keys(screen,id))after[k]=before[k]??(k==='Feedback'?.2:.5)
  tone.data.tone[groups[screen]]=after
 }
+function retry(delay=900){
+ clearTimeout(retryTimer)
+ retryTimer=setTimeout(poll,delay)
+}
+function interrupted(e){
+ ready=false
+ warning=String(e?.message||e||'연결을 확인하고 있습니다.')
+ header()
+ retry()
+}
+function sameTone(a,b){
+ const x=fields(a),y=fields(b)
+ return Object.keys(x).length===Object.keys(y).length&&Object.entries(x).every(([k,v])=>
+   typeof v==='number'?Math.abs(v-y[k])<0.0001:v===y[k])
+}
 async function read(automatic=false){
+ if(connecting||working)return
  if(!automatic)modal.close()
- await run(async()=>{
-  connecting=true;live=false;readback=null;header()
-  try{
-   const raw=await native('read'),p=fromDevice(raw)
-   readback=raw;port=ready=true
-   loadPreset(p)
-   $('#notice').className=''
-  }catch(e){
-   ready=false
-   if(automatic)error(e)
-   else show('USB 연결 확인','<p>'+esc(e.message||e)+'</p><div class="actions">'+button('read','다시 읽기','다시 읽기','primary')+'</div>')
-  }finally{connecting=false;header()}
- })
+ const ticket=++epoch
+ connecting=true;ready=false;header()
+ try{
+  const raw=await native('read'),p=fromDevice(raw)
+  if(ticket!==epoch)return
+  if(automatic&&(drag||modal.open||working)){retry();return}
+  port=ready=true;warning=''
+  // Reconcile from the amp. Never send a pending edit on reconnect.
+  if(automatic&&(readback||pending()||other||undo.length||redo.length)){
+   if(!sameTone(tone,p)){
+    remember(tone)
+    tone=p
+    render()
+   }
+  }else loadPreset(p)
+  readback=raw
+  $('#notice').className=''
+ }catch(e){
+  interrupted(e)
+ }finally{
+  connecting=false;header()
+ }
 }
 const actions={
  close:()=>modal.close(),continue:()=>{modal.close();return continuation()},
@@ -208,16 +238,8 @@ const actions={
  left:()=>cycle(-1),right:()=>cycle(1),
  amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.ref+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
- usb:()=>show('THR30II Wireless','<p>'+(ready?'앰프와 직접 연결되었습니다.':port?'USB 포트가 감지됐습니다. 현재 톤을 읽으면 연결을 다시 시도합니다.':'THR30II를 USB로 연결하고 전원을 켜세요.')+' Yamaha 앱은 열 필요가 없습니다.</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
- read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()},
- live:async()=>{
-   $('#notice').className=''
-   if(live){live=false;header();return}
-   try{
-    if(!readback)await run(async()=>{readback=await native('read');fromDevice(readback)})
-    port=ready=live=true;header();await send()
-   }catch(e){ready=live=false;readback=null;header();error(e)}
- }
+ usb:()=>show('THR30II Wireless','<p>'+esc(ready?'연결됨 · 편집한 설정이 바로 반영됩니다.':warning||'THR30II를 USB로 연결하고 전원을 켜세요.')+'</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
+ read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()}
 }
 function swap(n){
  if(n===side)return
@@ -302,27 +324,25 @@ document.onkeydown=e=>{
   move(d,norm(k,group(screen)[k])+(/Right|Up/.test(e.key)?1:-1)*(e.shiftKey?.001:.01));changed(old,false)
  }
 }
-let autoRead=false,checking=false
 async function poll(){
- if(working||checking)return
+ if(working||checking||connecting||drag)return
+ const ticket=epoch
  checking=true
  try{
-  const before=tone,state=await native('status')
-  if(working)return
-  const was=port,wasReady=ready
+  const state=await native('status')
+  if(ticket!==epoch||working||connecting)return
+  const was=port
   port=state!=='offline'
-  ready=state==='ready'
-  if(!ready){
-   live=false;readback=null
-   if(!port&&was)toast('USB 연결이 끊어졌습니다. Mac에서 계속 편집할 수 있습니다.',true)
+  if(!port){
+   if(was||ready||!warning)interrupted(was||ready?'USB 연결이 끊어졌습니다.':'THR30II를 USB로 연결하세요.')
+   return
   }
-  if(was!==port||wasReady!==ready)header()
-  if(port&&!ready&&autoRead&&(!was||wasReady)){
-   if(tone!==before||pending()||modal.open||drag||other||undo.length||redo.length){
-    toast('USB 감지 · 편집을 유지합니다. 필요하면 USB 버튼에서 현재 톤을 읽어 주세요.')
-   }else await read(true)
+  if(ready&&state!=='ready'){
+   interrupted('앰프의 현재 설정을 다시 확인합니다.')
+   return
   }
- }catch(e){port=ready=live=false;readback=null;header();error(e)}
+  if(!ready&&!modal.open&&!drag)await read(true)
+ }catch(e){if(ticket===epoch)interrupted(e)}
  finally{checking=false}
 }
 async function start(){
@@ -330,9 +350,8 @@ async function start(){
  for(const text of data.factory){try{factory.push(validate(JSON.parse(text)))}catch(e){console.warn(e)}}
  local=JSON.parse(data.local).map(validate)
  loadPreset(local[0]||factory.find(p=>p.data.meta.name==='Plexity')||factory[0]||starter())
- autoRead=data.autoRead
  await poll()
- setInterval(poll,1500)
+ setInterval(poll,2000)
 }
 function starter(){
  const p={name:'Plexi','Amp':'THR10_Lead',FX2:'Phaser',FX3:'TapeEcho',FX4:'StandardSpring'}

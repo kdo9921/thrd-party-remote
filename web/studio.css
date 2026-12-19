@@ -25,7 +25,12 @@ header{padding:0 3vw;gap:2vw;color:#c3c3c5}
 .direction svg{width:14px}.flip svg{transform:rotate(180deg)}
 .device{margin-left:auto;gap:12px}
 .device button{font-size:11px;font-weight:650;letter-spacing:.06em}
-.device .found svg{color:#79ccb0}
+.device button.found i,.device button.fault i,.device button.waiting i{background:currentColor;box-shadow:0 0 8px currentColor}
+.device button.found{color:#89dbb4}.device button.fault{color:#ff7972}.device button.waiting{color:var(--orange)}
+.device button span{color:#d0d0d1;margin-right:5px}
+.device button.fault i{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.device button.fault i{animation:none}}
 .device button:last-child{padding:0 12px;height:30px;border:1px solid #414143;background:#141416}
 i{display:block;border-radius:50%;background:#515256;width:7px;height:7px;box-shadow:inset 0 1px 2px #0006,0 1px 1px #ffffff21}
 .active i,.lit i:not(.wheel i){background:var(--orange);box-shadow:0 0 8px #ff832f85,0 0 2px #f58726}

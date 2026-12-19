@@ -81,7 +81,10 @@ struct Tone {
                     let key=try id(offset).replacingOccurrences(of:"State",with:"")
                     guard Self.parameters[unit]?.contains(key)==true else {continue}
                     let v=UInt32(word(offset+6)) | (UInt32(word(offset+8))<<16)
-                    let number=word(offset+4)==3 ? Float(bitPattern:v) : Float(v)
+                    // Older builds sent enabled switches as Float(1). The THR can
+                    // echo its raw bits inside a Boolean slot until the next edit.
+                    let legacyOn=key.hasSuffix("Enable") && v==Float(1).bitPattern
+                    let number=word(offset+4)==3 || legacyOn ? Float(bitPattern:v) : Float(v)
                     guard number.isFinite else {throw LinkError.invalid}
                     result[unit+"."+key]=Double(number)
                 }
@@ -106,6 +109,10 @@ struct Tone {
         }
         guard parts.count==2,Self.parameters[unit]?.contains(parts[1])==true,let number=value as? NSNumber else {throw LinkError.invalid}
         let v=number.floatValue
+        if parts[1].hasSuffix("Enable") {
+            guard v==0 || v==1 else {throw LinkError.invalid}
+            return try [symbol(unit),symbol(parts[1]),3,UInt32(v)]
+        }
         let limit:ClosedRange<Float>=parts[1]=="Thresh" ? -96...0 : 0...(parts[1]=="SpkSimType" ? 16:1)
         guard limit.contains(v) else {throw LinkError.invalid}
         return try [symbol(unit),symbol(parts[1]),4,v.bitPattern]
