@@ -357,17 +357,15 @@ function selectPreset(p,tab=currentTab,filter=allPresets){
 function remember(p){undo.push(p);if(undo.length>100)undo.shift();redo=[]}
 const applying=$('#applying')
 function showProgress(){applying.classList.add('show')}
-applying.onpointerdown=showProgress
+applying.onpointerdown=e=>{if(e.button===0)showProgress()}
 async function run(fn){
  if(working)return
  const controls=all('header,main,footer'),focus=document.activeElement
  working=true
  document.body.classList.add('busy')
  for(const el of controls)el.inert=true
- // Keep quick edits quiet unless another input arrives during the write.
- const delay=setTimeout(showProgress,250)
+ // Keep the input lock invisible until a second action is attempted.
  try{await fn()}finally{
-  clearTimeout(delay)
   applying.classList.remove('show')
   document.body.classList.remove('busy')
   for(const el of controls)el.inert=false
@@ -595,7 +593,8 @@ document.onkeydown=e=>{
  if(working){
   if(['Tab','Enter',' '].includes(e.key)||e.key.startsWith('Arrow')||
      (e.metaKey&&['s','z','o'].includes(e.key.toLowerCase()))){
-   e.preventDefault();showProgress()
+   e.preventDefault()
+   if(e.key!=='Tab')showProgress()
   }
   return
  }
