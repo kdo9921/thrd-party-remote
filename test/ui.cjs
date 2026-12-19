@@ -12,7 +12,8 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.addInitScript(factory=>{
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
- case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:'[]'}
+ case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
+ case 'favorites':sessionStorage.favorites=JSON.stringify(arg.keys);return true
  case 'dirty':return true;case 'status':return window.disconnected?'offline':window.linked?'ready':'detected'
  case 'export':window.exported=arg.data;return true
  case 'open':return window.exported
@@ -111,7 +112,11 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('save');await page.fill('input','앰프 테스트');await click('store')
  await click('export')
  assert.equal(await page.evaluate(()=>JSON.parse(saved)[0].data.meta.name),'앰프 테스트')
- await click('presets');await click('open');await click('continue')
+ await click('presets')
+ await page.click('[data-act=local0]+.star')
+ assert.ok(await page.evaluate(()=>favorites.has('local:앰프 테스트')&&modal.open))
+ await page.click('[data-act=local0]+.star')
+ await click('open');await click('continue')
  assert.ok(await page.evaluate(()=>ready&&!modal.open&&!document.querySelector('[data-act=live]')))
  const switchPreset=async action=>{
    const count=await page.evaluate(()=>window.adjustCount)
@@ -220,20 +225,46 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.isVisible('#applying.show span'))
  await finish()
  assert.ok(await page.evaluate(()=>document.activeElement.dataset.key==='Drive'&&window.adjustCount===3))
- // Four catalogs, model search, navigation, and USER MEMORY use a simulated amp.
+ // Catalogs, model search, navigation, and USER MEMORY use a simulated amp.
  assert.ok(await page.evaluate(()=>artist.length===24&&sheet.length===191&&
   [...factory,...artist,...sheet].every(p=>sameTone(p,fromDevice(fields(p))))))
  await click('presets')
- for(const [tab,count] of [[0,41],[1,24],[2,191],[3,0]]){
+ assert.deepEqual(await page.evaluate(()=>all('.tabs button').map(b=>b.title)),['Yamaha','아티스트','커뮤니티','사용자','즐겨찾기'])
+ for(const [tab,count] of [[0,41],[1,24],[2,191],[3,0],[4,0]]){
   await click('tab'+tab)
-  assert.equal(await page.locator('.list button').count(),count)
+  assert.equal(await page.locator('.list .pick').count(),count)
+  assert.ok(await page.evaluate(tab=>{
+   const list=banksOfPresets()[tab][2]
+   return all('.list .pick').every(b=>{
+    const p=list[Number(b.dataset.act.match(/\d+$/)[0])]
+    const indicators=b.querySelectorAll('.effectStatus i')
+    return indicators.length===5&&[0,1,4,5,6].every((group,i)=>
+     indicators[i].classList.contains('on')===p.data.tone[groups[group]]['@enabled'])&&b.scrollWidth<=b.clientWidth
+   })
+  },tab))
   assert.ok(await page.evaluate(()=>all('.list section').every((section,i,sections)=>{
    const heading=section.querySelector('h3')
    const order=el=>ampOrder.findIndex(a=>el.querySelector('h3').textContent.startsWith(a.channel+a.bank))
    return order(section)>=0&&(!i||order(section)>order(sections[i-1]))&&
-    section.querySelectorAll('button').length===Number(heading.querySelector('small').textContent)
+    section.querySelectorAll('.pick').length===Number(heading.querySelector('small').textContent)
   })))
  }
+ const countBeforeStars=await page.evaluate(()=>window.adjustCount)
+ for(const [tab,item] of [[0,'factory0'],[1,'artist1'],[2,'sheet0']]){
+  await click('tab'+tab)
+  await page.click('[data-act='+item+']+.star')
+  assert.ok(await page.evaluate(()=>modal.open))
+ }
+ await click('tab4')
+ assert.equal(await page.locator('.list .pick').count(),3)
+ assert.equal(await page.locator('.star[aria-pressed=true]').count(),3)
+ await shot('Favorites')
+ await click('channel1')
+ assert.ok(await page.evaluate(()=>all('.list h3').every(el=>el.textContent.startsWith('Clean'))))
+ await click('channel0')
+ await page.click('[data-act=starred0]+.star')
+ assert.equal(await page.locator('.list .pick').count(),2)
+ assert.equal(await page.evaluate(()=>window.adjustCount),countBeforeStars)
  await click('tab2');await click('channel3')
  assert.deepEqual(await page.locator('.list h3 strong').allTextContents(),['Classic','Boutique','Modern'])
  await shot('LeadGroups')
@@ -241,7 +272,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.equal(await page.locator('.list h3').count(),1)
  assert.ok(await page.evaluate(()=>$('.list h3').textContent.startsWith('LeadBoutique')))
  await page.fill('dialog input','no-such-preset')
- assert.equal(await page.locator('.list button').count(),0)
+ assert.equal(await page.locator('.list .pick').count(),0)
  await page.fill('dialog input','')
  await click('channel1')
  assert.ok(await page.evaluate(()=>$('.families .active').dataset.act==='family0'&&all('.list h3').every(h=>h.textContent.startsWith('Clean'))))
@@ -249,7 +280,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.equal(await page.locator('.list button span').count(),0)
  await shot('Artist')
  await page.fill('dialog input','Novelbright')
- assert.equal(await page.locator('.list button').count(),3)
+ assert.equal(await page.locator('.list .pick').count(),3)
  await click('artist2');await click('continue')
  await click('next')
  assert.ok(await page.evaluate(()=>json(tone)===json(artist[4])))
@@ -257,7 +288,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('presets')
  assert.equal(await page.locator('.search input').inputValue(),'Novelbright')
  await click('channel2');await click('family1')
- assert.equal(await page.locator('.list button').count(),1)
+ assert.equal(await page.locator('.list .pick').count(),1)
  await click('artist3')
  await click('prev')
  assert.ok(await page.evaluate(()=>currentTab===1&&json(tone)===json(artist[3])))
@@ -326,7 +357,20 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    })
    assert.deepEqual(failures,[])
  }
+ await page.reload()
+ await page.waitForSelector('.device .found')
+ await click('presets');await click('tab4')
+ assert.equal(await page.locator('.list .pick').count(),2)
+ await click('starred0')
+ assert.ok(await page.evaluate(()=>currentTab===4&&json(tone)===json(artist[1])))
+ await click('next')
+ assert.ok(await page.evaluate(()=>json(tone)===json(sheet[0])))
+ await click('presets')
+ await page.click('[data-act=starred0]+.star')
+ await page.click('[data-act=starred0]+.star')
+ assert.equal(await page.locator('.list .pick').count(),0)
+ assert.equal(await page.locator('.tabs .active small').textContent(),'0')
  assert.equal(errors.length,0)
- console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 sheet presets, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
+ console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, 17 cabinet settings, busy overlay, input lock, drag, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

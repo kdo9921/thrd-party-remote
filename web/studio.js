@@ -124,12 +124,30 @@ function show(title,html,cls=''){
  modal.innerHTML='<h2>'+title+ib('close','닫기','X')+'</h2>'+html
  if(!modal.open)modal.showModal()
 }
-const banksOfPresets=()=>[
- ['factory','기본 내장',factory],
- ['artist','아티스트',artist],
- ['sheet','엑셀',sheet,sheetRows],
- ['local','사용자',local]
-]
+let favorites=new Set(),savingFavorites=false
+// Source + name survives reordering and replacing a user preset in place.
+function favoriteKey(id,p){
+ const name=p.data.meta.name
+ return id+':'+(id==='factory'?name.toLowerCase():name)
+}
+function banksOfPresets(){
+ const sources=[
+  ['factory','Yamaha',factory],
+  ['artist','아티스트',artist],
+  ['sheet','커뮤니티',sheet,sheetRows],
+  ['local','사용자',local]
+ ]
+ const starred=[],details=[]
+ for(const [id,label,list,rows] of sources){
+  list.forEach((p,i)=>{
+   const key=favoriteKey(id,p)
+   if(!favorites.has(key))return
+   starred.push(p)
+   details.push({key,label,note:rows?.[i][9]})
+  })
+ }
+ return [...sources,['starred','즐겨찾기',starred,details]]
+}
 const artist=artistRows.map(decodePreset),sheet=sheetRows.map(decodePreset)
 let currentTab=0,memory=[],selectedSlot=-1
 function memoryBar(){
@@ -144,27 +162,42 @@ const allPresets={channel:0,family:0,query:''}
 let activeFilter=allPresets,browseFilter=allPresets
 const ampOrder=channels.flatMap(channel=>banks.map(bank=>amps.find(a=>a.channel===channel&&a.bank===bank)))
 function presetGroups(tab,filter){
- const [,,list,rows]=banksOfPresets()[tab]
+ const [id,,list,rows]=banksOfPresets()[tab]
  const terms=filter.query.trim().toLowerCase().split(/\s+/)
  const buckets=new Map(ampOrder.map(a=>[a,[]]))
  list.forEach((p,i)=>{
   const a=model(p),name=p.data.meta.name,cabinet=cabs[p.data.tone[groups[3]].SpkSimType][0]
-  const note=rows?.[i][9]||''
+  const detail=id==='starred'?rows[i]:null
+  const note=detail?[detail.label,detail.note].filter(Boolean).join(' · '):rows?.[i][9]||''
+  const key=detail?.key||favoriteKey(id,p)
   const text=[name,a.channel,a.bank,a.ref,a.badge,cabinet,note].join(' ').toLowerCase()
-  if(terms.every(q=>text.includes(q)))buckets.get(a).push({p,i,name,cabinet,note})
+  if(terms.every(q=>text.includes(q)))buckets.get(a).push({p,i,name,cabinet,note,key})
  })
  const found=[...buckets].filter(([,items])=>items.length)
  const inChannel=found.filter(([a])=>!filter.channel||a.channel===channels[filter.channel-1])
  const visible=inChannel.filter(([a])=>!filter.family||a.bank===banks[filter.family-1])
  return {found,inChannel,visible}
 }
+const effectIndicators=[
+ [0,'GATE','게이트'],[1,'COMP','컴프레서'],[4,'MOD','모듈레이션'],[5,'DLY','딜레이'],[6,'REV','리버브']
+]
+function presetEffects(p){
+ const states=effectIndicators.map(([i,label,name])=>{
+  const on=p.data.tone[groups[i]]['@enabled']
+  return {label,on,title:name+(on?' 켜짐':' 꺼짐')}
+ })
+ const html=states.map(({label,on,title})=>`<i class="${on?'on':''}" title="${title}">${label}</i>`).join('')
+ return {html:'<em class="effectStatus">'+html+'</em>',summary:states.map(s=>s.title).join(', ')}
+}
 function library(tab=currentTab){
  const sections=banksOfPresets()
  browseFilter=tab===currentTab?activeFilter:allPresets
- show('프리셋',`<div class="tabs">${sections.map(([,label,list],i)=>button('tab'+i,label,label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
+ show('프리셋',`<div class="tabs">${sections.map(([source,label,list],i)=>button('tab'+i,label,(source==='starred'?icon('Star',15):'')+label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
  <div class="search">${icon('Search')}<input type="search" placeholder="이름, 앰프 또는 캐비닛 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div>
  <div class="catalog"><nav class="channels" aria-label="앰프 종류"></nav><section><nav class="families" aria-label="앰프 계열"></nav><div class="list"></div></section></div>`,'library')
- const [id,,list]=sections[tab]
+ const [id]=sections[tab]
+ const isStarred=id==='starred'
+ const empty=isStarred?'다른 탭에서 프리셋 옆의 별을 눌러 추가하세요.':'디스켓 버튼으로 현재 톤을 저장하면 여기에 표시됩니다.'
  const input=$('.search input')
  input.value=browseFilter.query
  function choices(type,labels,groups,key){
@@ -181,11 +214,44 @@ function library(tab=currentTab){
   $('.families').innerHTML=choices('family',banks,inChannel,'bank')
   $('.list').innerHTML=visible.map(([a,items])=>{
    const heading=`<h3>${a.channel}${icon('ChevronRight',12)}<strong>${a.bank}</strong><small>${items.length}</small></h3>`
-   const buttons=items.map(({p,i,name,cabinet,note})=>button(id+i,esc(name)+' · '+a.channel+' · '+a.bank+' · '+cabinet,
-    '<b>'+esc(name)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+cabinet+'</small>',json(p)===json(origin)?'active':'')).join('')
+   const buttons=items.map(({p,i,name,cabinet,note,key})=>{
+    const on=favorites.has(key)
+    const label=esc(name)+' 즐겨찾기 '+(on?'해제':'추가')
+    const star=`<button class="star" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${label}" title="${label}">${icon('Star',17)}</button>`
+    const fx=presetEffects(p)
+    const preset=button(id+i,esc(name)+' · '+a.channel+' · '+a.bank+' · '+cabinet+' · '+fx.summary,
+     '<b>'+esc(name)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+cabinet+'</small>'+fx.html,'pick'+(json(p)===json(origin)?' active':''))
+    return '<div class="presetRow">'+preset+star+'</div>'
+   }).join('')
    return '<section>'+heading+buttons+'</section>'
-  }).join('')||'<p>'+(!list.length?'디스켓 버튼으로 현재 톤을 저장하면 여기에 표시됩니다.':'검색 결과가 없습니다.')+'</p>'
+  }).join('')||'<p>'+(banksOfPresets()[tab][2].length?'검색 결과가 없습니다.':empty)+'</p>'
   $('.list').scrollTop=0
+ }
+ const listEl=$('.list')
+ listEl.onclick=async e=>{
+  const star=e.target.closest('.star')
+  if(!star)return
+  e.stopPropagation()
+  if(savingFavorites)return
+  const next=new Set(favorites),key=star.dataset.key
+  if(next.has(key))next.delete(key)
+  else next.add(key)
+  savingFavorites=true
+  try{
+   await native('favorites',{keys:[...next]})
+   favorites=next
+   if(!listEl.isConnected)return
+   const count=banksOfPresets().at(-1)[2].length
+   $('.tabs button:last-child small').textContent=count
+   const scroll=listEl.scrollTop,refocus=document.activeElement===star
+   if(isStarred&&!presetGroups(tab,browseFilter).visible.length){
+    browseFilter=allPresets;input.value=''
+   }
+   filter({})
+   listEl.scrollTop=scroll
+   if(refocus)(all('.star').find(b=>b.dataset.key===key)||input).focus({preventScroll:true})
+  }catch(e){error(e)}
+  finally{savingFavorites=false}
  }
  for(const type of ['channel','family']){
   const nav=$(type==='channel'?'.channels':'.families')
@@ -535,6 +601,7 @@ async function start(){
  const installed=new Set(factory.map(p=>p.data.meta.name.toLowerCase()))
  for(const row of fallbackRows)if(!installed.has(row[0].toLowerCase()))factory.push(decodePreset(row))
  local=JSON.parse(data.local).map(validate)
+ favorites=new Set(data.favorites||[])
  if(local.length)currentTab=3
  loadPreset(local[0]||factory.find(p=>p.data.meta.name==='Plexity')||factory[0]||starter())
  await poll()

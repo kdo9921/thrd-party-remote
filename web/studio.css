@@ -148,8 +148,8 @@ header{gap:clamp(10px,1.5vw,28px);padding-inline:2.3vw}
 .memory button:hover:not(:disabled){border-color:#8c8a88}
 .memory .active,.slots strong{color:#28221b;background:var(--orange);box-shadow:0 0 9px #ffa55b30}
 .memory .assign{grid-area:2/6;color:var(--orange);padding:0 8px;margin-left:2px;font-size:11px}
-dialog.library{width:min(824px,94vw)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#17181a;padding:4px;border-radius:8px;margin-bottom:14px}
+dialog.library{width:min(960px,95vw)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#17181a;padding:4px;border-radius:8px;margin-bottom:14px}
 .tabs button{font-size:13px;font-weight:600;color:#b8b8b8}
 .tabs small{font:11px ui-monospace,monospace}
 .tabs .active{background:#393330;color:var(--orange);box-shadow:0 1px 4px #0006}
@@ -169,8 +169,19 @@ dialog.library{width:min(824px,94vw)}
 .library .list h3 strong{color:#eeeae4;font-weight:550}
 .library .list h3 small{width:auto;font-size:11px;font-weight:400}
 .library .list h3:after{content:"";height:1px;background:var(--line);flex:1;margin-left:4px}
-.library .list button{margin:0 0 4px}
+.library .list button{margin:0}
+.presetRow{display:flex;margin-bottom:4px}
+.presetRow .pick{flex:1;min-width:0;border-radius:6px 0 0 6px}
+.library .list .star{width:42px;flex-shrink:0;border-left:0;border-radius:0 6px 6px 0;justify-content:center;padding:0;color:#89898b}
+.library .list .star:hover,.library .list .star[aria-pressed=true]{color:var(--orange)}
+.star[aria-pressed=true] svg,.tabs .active svg{fill:currentColor}
+.presetRow .active+.star{background:#34291f;border-color:#d88844}
 .library .list button small{width:auto}
+.effectStatus{display:flex;gap:3px;flex-shrink:0}
+.effectStatus i{display:grid;place-items:center;width:32px;height:18px;border-radius:4px;background:#252527;color:#939397;font:650 9px/1 -apple-system,BlinkMacSystemFont,sans-serif}
+.effectStatus i.on{background:var(--orange);color:#291b11}
+.library .list .pick{gap:10px;padding:0 12px}
+@media(max-width:1020px){.catalog{grid-template-columns:134px minmax(0,1fr);gap:12px}.library .list .pick{gap:8px}}
 .library .list section+section{margin-top:10px}
 .library .list button,.slots .list button{height:41px;gap:12px}
 .list b{font-weight:550;flex:1}

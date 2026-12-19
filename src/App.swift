@@ -100,8 +100,13 @@ import UniformTypeIdentifiers
                 let files=(try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil)) ?? []
                 let factory=files.filter{$0.pathExtension=="thrl6p"}.sorted{$0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending}.compactMap{try? String(contentsOf:$0,encoding:.utf8)}
                 let local=FileManager.default.fileExists(atPath:file.path) ? try String(contentsOf:file,encoding:.utf8) : "[]"
-                reply(["factory":factory,"local":local],nil)
+                let favorites=UserDefaults.standard.stringArray(forKey:"favoritePresets") ?? []
+                reply(["factory":factory,"local":local,"favorites":favorites],nil)
             }catch{reply(nil,error.localizedDescription)}
+        case "favorites":
+            guard let keys=args["keys"] as? [String] else {reply(nil,"즐겨찾기 저장 오류");return}
+            UserDefaults.standard.set(keys,forKey:"favoritePresets")
+            reply(true,nil)
         case "save":
             do {
                 guard let json=args["data"] as? String else {throw LinkError.invalid}
