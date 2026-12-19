@@ -1,0 +1,28 @@
+# macOS and build output
+.DS_Store
+._*
+*.app/
+*.dSYM/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Development and generated previews
+node_modules/
+Previews/
+playwright-report/
+test-results/
+*.log
+.env
+.env.*
+
+# Local tone libraries, USB captures and reference workbooks
+*.thrl6p
+*.thral6p
+*.thrtml6p
+library.json
+CachedTHRSymbolTable
+*.syx
+*.bin
+*.xlsx
