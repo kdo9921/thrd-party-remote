@@ -40,7 +40,7 @@ const cabs=[
  ['British 2×12','VOX AC30','Chime 30'],
  ['British Blues 2×12','Marshall Bluesbreaker','Blues'],
  ['Boutique 2×12','Matchless DC-30','Class A'],
- ['Solid State 2×12','Yamaha F100-212','Solid State'],
+ ['Yamaha 2×12','Yamaha F100-212','Solid State'],
  ['California 1×12','Mesa/Boogie Mark III','California'],
  ['American 1×12','Fender Deluxe Reverb','American'],
  ['American 4×10','Fender Tweed · Style','Tweed'],

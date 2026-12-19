@@ -96,6 +96,10 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    assert.ok(await page.evaluate(i=>ready&&cab()===i&&readback['GuitarProc.SpkSimType']===i,i))
    assert.deepEqual(await page.evaluate(()=>adjusted),{...beforeCab,'GuitarProc.SpkSimType':i})
    assert.equal(await page.locator('.cabview .active').getAttribute('data-act'),'cab'+i)
+   if(i===11){
+     assert.deepEqual(await page.evaluate(()=>['.cabview .active','.chooser [data-act=cabs]','[data-act=page3] small','.cab11 .cloth span'].map(s=>$(s).textContent)),
+       ['Yamaha 2×12','Yamaha 2×12','Yamaha 2×12','Solid State'])
+   }
  }
  for(const [action,index] of [['right',0],['left',16],['undo',0],['redo',16]]){
    await click(action)
@@ -312,7 +316,14 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await page.click('[data-act=starred0]+.star')
  assert.equal(await page.locator('.list .pick').count(),2)
  assert.equal(await page.evaluate(()=>window.adjustCount),countBeforeStars)
- await click('tab2');await click('channel3')
+ for(const [tab,name] of [['tab0','Hamamatsu Blues'],['tab2','JCM800']]){
+  await click(tab)
+  await page.fill('dialog input','Yamaha 2×12')
+  assert.deepEqual(await page.locator('.list .pick b').allTextContents(),[name])
+  assert.equal(await page.locator('.list .pick small').textContent(),'Yamaha 2×12')
+ }
+ await page.fill('dialog input','')
+ await click('channel3')
  assert.deepEqual(await page.locator('.list h3 strong').allTextContents(),['Classic','Boutique','Modern'])
  await shot('LeadGroups')
  await click('family2')
