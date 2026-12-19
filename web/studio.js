@@ -123,12 +123,24 @@ async function run(fn){
  working=true;document.body.classList.add('busy')
  try{await fn()}finally{working=false;document.body.classList.remove('busy')}
 }
-function send(){
+function send(followAmp=false){
  if(!live)return
  return run(async()=>{
    try{
     const target=fields(tone)
+    // A model selection lets the THR choose the matching cabinet. Full
+    // snapshots (presets, A/B, undo) still specify their own cabinet.
+    const key='GuitarProc.SpkSimType'
+    if(followAmp)delete target[key]
     readback=await native('adjust',{target})
+    if(followAmp){
+     const selected=readback[key]
+     if(!Number.isInteger(selected)||!cabs[selected])throw Error('앰프의 캐비닛 값을 확인할 수 없습니다. 현재 톤을 다시 읽어 주세요.')
+     if(selected!==cab()){
+      group(3).SpkSimType=selected
+      render()
+     }
+    }
    }catch(e){
     ready=live=false;readback=null;header();error(e)
    }
@@ -138,7 +150,7 @@ function changed(old,full=true){
  if(json(old)===json(tone))return
  remember(old)
  if(full)render();else {header();highlight()}
- return send()
+ return send(model(old)!==amp())
 }
 function change(fn){const old=copy(tone);fn();return changed(old)}
 function chooseFX(n){

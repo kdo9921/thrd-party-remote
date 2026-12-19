@@ -22,7 +22,12 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
   if(window.failRead)throw Error('USB timeout')
   window.linked=true
   return {...fields(tone),name:tone.data.meta.name}
- case 'adjust':window.adjusted=arg.target;return arg.target
+ case 'adjust':{
+  window.adjusted=arg.target
+  const key='GuitarProc.SpkSimType'
+  if(Object.hasOwn(arg.target,key))return arg.target
+  return {...arg.target,[key]:arg.target.Amp==='THR10C_Deluxe'?13:7}
+ }
  default:throw Error(arg.action)
  }
  }}}}},factory)
@@ -58,7 +63,30 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  await click('presets');await click('open');await click('continue')
  await click('live');await click('continue')
  assert.ok(await page.evaluate(()=>live))
+ await click('page2')
+ const initialCab=await page.evaluate(()=>cab())
+ for(const action of ['right','bank0','bank1','bank2','model0']){
+   if(action==='model0')await click('amps')
+   await click(action)
+   assert.ok(await page.evaluate(()=>live&&ready&&document.querySelector('[data-act=live]').classList.contains('active')))
+   assert.ok(await page.evaluate(()=>!Object.hasOwn(adjusted,'GuitarProc.SpkSimType')))
+   assert.equal(await page.evaluate(()=>adjusted.Amp),await page.evaluate(()=>amp().id))
+   const expected=await page.evaluate(()=>amp().id==='THR10C_Deluxe'?13:7)
+   assert.equal(await page.evaluate(()=>cab()),expected)
+   if(action==='right'){
+     await click('undo')
+     assert.equal(await page.evaluate(()=>adjusted['GuitarProc.SpkSimType']),initialCab)
+     await click('redo')
+     assert.equal(await page.evaluate(()=>cab()),expected)
+   }
+ }
+ assert.match(await page.locator('[data-act=page3]').innerText(),/American 1×12/)
+ await click('export')
+ assert.equal(await page.evaluate(()=>JSON.parse(exported).data.tone.THRGroupCab.SpkSimType),13)
  await click('toggle4')
+ assert.equal(await page.evaluate(()=>adjusted['GuitarProc.SpkSimType']),13)
+ await click('page3');await click('cab0')
+ assert.ok(await page.evaluate(()=>live&&cab()===0&&adjusted['GuitarProc.SpkSimType']===0))
  assert.deepEqual(await page.evaluate(()=>adjusted),await page.evaluate(()=>fields(tone)))
  await page.evaluate(async()=>{window.disconnected=true;await poll()})
  assert.equal(await page.evaluate(()=>live),false)

@@ -281,6 +281,24 @@ final class Device {
         previous=nil
         let current=try snapshot(midi)
         guard old.values.allSatisfy({current.matches($0.key,$0.value)}) else {throw LinkError.changed}
+        let commands=try Self.commands(from:current,to:target)
+        for cmd in commands {try midi.adjust(cmd)}
+        let result=try snapshot(midi)
+        guard Self.verified(result,for:target) else {throw LinkError.mismatch}
+        previous=result
+        return result.values
+    }
+
+    static func verified(_ result:Tone,for target:Fields)->Bool {
+        // An omitted cabinet is device-selected. Still require a real cabinet
+        // response and verify every explicitly requested field.
+        guard let cab=result.values["GuitarProc.SpkSimType"] as? NSNumber,
+              (0...16).contains(cab.intValue),cab.doubleValue==Double(cab.intValue)
+              else {return false}
+        return target.allSatisfy{result.matches($0.key,$0.value)}
+    }
+
+    static func commands(from current:Tone,to target:Fields)throws->[[UInt32]]{
         let keys=target.keys.sorted { a,b in
             func order(_ k:String)->Int {
                 if !k.contains("."){return 0}
@@ -289,17 +307,15 @@ final class Device {
             }
             return (order(a),a)<(order(b),b)
         }
-        let commands=try keys.compactMap{ key -> [UInt32]? in
+        let ampChanged=target["Amp"].map{!current.matches("Amp",$0)} == true
+        return try keys.compactMap{ key -> [UInt32]? in
             // A model switch may reset parameters even when their old values matched.
             let unit=String(key.prefix(while:{$0 != "."}))
             let newModel=key.contains(".") && target[unit].map{!current.matches(unit,$0)} == true
-            if !newModel && current.matches(key,target[key]!) {return nil}
+            // Only a full snapshot includes a cabinet with an amp switch.
+            let explicitCabinet=ampChanged && key=="GuitarProc.SpkSimType"
+            if !newModel && !explicitCabinet && current.matches(key,target[key]!) {return nil}
             return try current.command(key,target[key]!)
         }
-        for cmd in commands {try midi.adjust(cmd)}
-        let result=try snapshot(midi)
-        guard target.allSatisfy({result.matches($0.key,$0.value)}) else {throw LinkError.mismatch}
-        previous=result
-        return result.values
     }
 }
