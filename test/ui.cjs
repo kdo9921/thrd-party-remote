@@ -395,6 +395,13 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
          chooseFX(n);render()
          const body=$('.fx'),rect=body.getBoundingClientRect(),stage=$('.stage').getBoundingClientRect()
          const controls=all('.fx .dial,.fx .foot,.choices button')
+         // Measure the text itself, including short names like Hall.
+         const range=document.createRange()
+         range.selectNodeContents($('.chooser > span'))
+         const bounds=range.getBoundingClientRect(),center=(bounds.left+bounds.right)/2
+         const arrows=all('.chooser > button').map(el=>el.getBoundingClientRect())
+         if(Math.abs(center-innerWidth/2)>1||arrows.length===2&&Math.abs((arrows[0].right+arrows[1].left)/2-center)>1)
+           problems.push('off-center effect '+id)
          skins.add(id)
          if(!body.classList.contains(pedalDesigns[id])||$('.picker .reference'))problems.push('pedal layout '+id)
          if(!all('.fx .wheel').every(exposed))problems.push('covered knob '+id)

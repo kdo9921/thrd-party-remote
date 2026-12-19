@@ -78,7 +78,8 @@ main:has(.fx):after{
 .banks button,.choices button{color:#b7b5b2;height:30px;padding:0 1.02vw;font-weight:540;font-size:13px}
 .banks .active,.choices .active{background:linear-gradient(#4a4037,#372e27);box-shadow:inset 0 1px #ffffff13,0 1px 3px #0007}
 .chooser{position:absolute;left:50%;transform:translateX(-50%);gap:12px;font-size:clamp(18px,1.7vw,26px);font-weight:650;letter-spacing:-.02em;text-shadow:0 1px 3px #000}
-.chooser button:not(:nth-child(2)){color:#b5b0a8}.chooser button:nth-child(2){min-width:110px}
+.chooser > button:is(:first-child,:last-child){color:#b5b0a8}
+.chooser > :nth-child(2){min-width:110px;text-align:center}
 .reference{text-align:right;font-weight:500;color:#eee9e1;font-size:14px}
 .reference small,h4{display:block;font-size:10px;letter-spacing:.16em;color:#aca59d;margin:0 0 6px;font-weight:600}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate}
