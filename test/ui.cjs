@@ -380,7 +380,15 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
    const failures=await page.evaluate(()=>{
      const problems=[]
      if(new Set(all(".memory button").map(el=>el.getBoundingClientRect().top)).size!==1)problems.push("memory alignment")
-     if(document.querySelector('header').scrollWidth>innerWidth)problems.push('header overflow')
+     const appName="THR'd Party Remote"
+     if(document.title!==appName||$('.brand').textContent!==appName||!$('.brand').clientWidth)problems.push('app name')
+     const deviceLabel=$('.device button')
+     const originalLabel=deviceLabel.lastChild.nodeValue
+     deviceLabel.lastChild.nodeValue='다시 연결 중'
+     if($('header').scrollWidth>innerWidth||$('.brand').getBoundingClientRect().right>$('.rack').getBoundingClientRect().left||
+        $('.device').getBoundingClientRect().right>innerWidth||$('.device button').scrollHeight>$('.device button').clientHeight)
+       problems.push('header overflow')
+     deviceLabel.lastChild.nodeValue=originalLabel
      if(document.querySelector('.memory').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom)problems.push('button overflow')
      function exposed(el){
        const r=el.getBoundingClientRect()

@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
     var window: NSWindow!
     var view: WKWebView!
     private let io = DispatchQueue(label:"studio.device")
+    private let appName = Bundle.main.object(forInfoDictionaryKey:"CFBundleName") as? String ?? ProcessInfo.processInfo.processName
+    // Keep existing user libraries, memory backups and window settings across the rename.
     private var storage: URL {
         FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("My THR Remote")
     }
@@ -23,7 +25,7 @@ import UniformTypeIdentifiers
         let size = NSSize(width:min(1350,frame.width*0.96),height:min(856,frame.height-54))
         window = NSWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         window.appearance = NSAppearance(named:.darkAqua)
-        window.title = "My THR Remote"
+        window.title = appName
         window.backgroundColor = NSColor(white:0.075,alpha:1)
         window.minSize = NSSize(width:960,height:640)
         window.isReleasedWhenClosed = false
@@ -35,7 +37,7 @@ import UniformTypeIdentifiers
         window.contentView = view
         let menu = NSMenu()
         for (name,items) in [
-            ("THR Studio",[("My THR Remote 종료","terminate:","q")]),
+            (appName,[(appName+" 정보","showAbout:",""),(appName+" 종료","terminate:","q")]),
             ("편집",[("실행 취소","undo:","z"),("다시 실행","redo:","Z"),("잘라내기","cut:","x"),("복사","copy:","c"),("붙여넣기","paste:","v"),("모두 선택","selectAll:","a")]),
             ("윈도우",[("최소화","performMiniaturize:","m"),("닫기","performClose:","w")])] {
             let sub = NSMenu(title:name)
@@ -49,6 +51,14 @@ import UniformTypeIdentifiers
         view.loadFileURL(dir.appendingPathComponent("index.html"),allowingReadAccessTo:dir)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
+    }
+    @objc private func showAbout(_ sender:Any?) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let tagline = NSAttributedString(string:"프리셋을 고르는 게 불편해서 손보다가\n다른 기능도 하나둘 고쳐 봤습니다.",attributes:[
+            .font:NSFont.systemFont(ofSize:12), .paragraphStyle:paragraph
+        ])
+        NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName,.credits:tagline])
     }
     private var dirty = false, writing = false
     private func canClose() -> Bool {

@@ -57,7 +57,8 @@ final class Midi {
         return source == pair.source && dest == pair.dest
     }
     init() throws {
-        guard MIDIClientCreateWithBlock("My THR Remote" as CFString, &client, nil) == 0,
+        let name = Bundle.main.object(forInfoDictionaryKey:"CFBundleName") as? String ?? ProcessInfo.processInfo.processName
+        guard MIDIClientCreateWithBlock(name as CFString, &client, nil) == 0,
               let pair = Self.endpoints() else {throw LinkError.disconnected}
         source = pair.source
         dest = pair.dest

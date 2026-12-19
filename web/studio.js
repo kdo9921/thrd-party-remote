@@ -35,7 +35,7 @@ function connection(){
  return button('usb',label,icon('Usb',16)+'<span>'+(port?'THR30II':'USB')+'</span><i></i>'+label,state)
 }
 function header(){
- $('header').innerHTML=`<div class="brand"><strong>THR</strong><span>REMOTE</span></div>
+ $('header').innerHTML=`<div class="brand"><strong>THR</strong><em>'d Party</em> <span>Remote</span></div>
  <div class="rack">${ib('prev','이전 프리셋','ChevronLeft')}${button('presets','프리셋 라이브러리',icon('Library')+'<b>'+esc(tone.data.meta.name)+(dirty()?' *':'')+'</b>'+icon('ChevronDown',15),'preset')}${ib('next','다음 프리셋','ChevronRight')}</div>
  ${memoryBar()}
  <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>

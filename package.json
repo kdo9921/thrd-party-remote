@@ -1,5 +1,5 @@
 {
-  "name": "my-thr-remote",
+  "name": "thrd-party-remote",
   "private": true,
   "scripts": {
     "test": "./test.sh"
