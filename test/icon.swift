@@ -1,5 +1,6 @@
 // From the project root: swift test/icon.swift && node test/pack-icon.cjs
 import Cocoa
+import SwiftUI
 
 private let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
 private func color(_ hex: Int, _ alpha: CGFloat = 1) -> CGColor {
@@ -54,47 +55,35 @@ private func drawIcon(pixels: Int) -> Data {
         ctx.setShadow(offset:CGSize(width:0,height: -dy*scale),blur:blur*scale,color:color(0x21140d,opacity))
     }
 
-    // Rounded enamel shell and the raised carrying handle.
-    let shell = rect(86,117,852,803,178)
+    // Keep the complete silhouette inside the standard macOS icon grid.
+    // Protrusions and external shadows can trigger a second system backing plate.
+    let bounds = CGRect(x:100, y:100, width:824, height:824)
+    let front = RoundedRectangle(cornerRadius:185, style:.continuous).path(in:bounds).cgPath
     ctx.saveGState()
-    shadow(18,26,0.42)
-    fill(shell,0x83532c)
-    ctx.restoreGState()
-    shade(shell,[0xfff5d7,0xf5d89c,0xd9b272,0x916335])
-    let handle = rect(321,69,382,143,56)
-    stroke(handle,small ? 42 : 35,0x574737)
-    stroke(handle,small ? 24 : 27,0xb0a899)
-    if !tiny {
-        stroke(handle,15,0x4c4741)
-        stroke(rect(321,63,382,143,56),9,0xfffef7)
-    }
-
-    ctx.saveGState()
-    let front = rect(93,124,838,782,172)
     ctx.addPath(front)
     ctx.clip()
-    shade(front,[0xfff3cd,0xf6dfaa,0xe3bd7b])
-    shade(rect(88,231,848,95),[0xf9e3ac,0xffedc1,0xf4da9d,0xd6ae68])
-    shade(rect(89,330,846,496),[0xc59753,0xf1cf88,0xffe8b3,0xfada94,0xe9c27d])
-    shade(rect(87,818,850,96),[0xffedbe,0xf9dfa8,0xe8c88e,0xb48b54])
+    shade(front,[0xffedc8,0xf5d89d,0xe3bd7b])
+    shade(rect(100,240,824,90),[0xf9e3ac,0xffedc1,0xf4da9d,0xd6ae68])
+    shade(rect(100,330,824,512),[0xc59753,0xf1cf88,0xffe8b3,0xfada94,0xe9c27d])
+    shade(rect(100,833,824,91),[0xffedbe,0xf9dfa8,0xe8c88e,0xb48b54])
     if !tiny {
-        shade(rect(89,312,846,26),[0x5b452e,0xfffcee,0xbeb8a9,0x564333])
-        shade(rect(90,335,844,29),[0xab8041,0xd2a35c])
+        shade(rect(100,319,824,23),[0x5b452e,0xfffcee,0xbeb8a9,0x564333])
+        shade(rect(100,342,824,23),[0xab8041,0xd2a35c])
     } else {
-        fill(rect(88,296,848,32),0xb99359)
+        fill(rect(100,299,824,32),0xb99359)
     }
 
     // Alternate rows of punched Y vents. Reduce the count for small Dock sizes.
     let columns = pixels <= 16 ? 4 : (tiny ? 5 : (small ? 7 : (pixels <= 128 ? 9 : 11)))
     let rows = pixels <= 16 ? 2 : (tiny ? 3 : (small ? 4 : (pixels <= 128 ? 6 : 7)))
-    let pitch = 748 / CGFloat(columns)
+    let pitch = 732 / CGFloat(columns)
     let spacing = min(pitch*0.91,390/CGFloat(rows-1))
     let vents = CGMutablePath()
     for row in 0..<rows {
         let count = columns - row%2
         for column in 0..<count {
             let x = 512 + (CGFloat(column)-CGFloat(count-1)/2)*pitch
-            let y = 575 + (CGFloat(row)-CGFloat(rows-1)/2)*spacing
+            let y = 588 + (CGFloat(row)-CGFloat(rows-1)/2)*spacing
             for a in [CGFloat.pi/2, -CGFloat.pi/6, -5*CGFloat.pi/6] {
                 vents.move(to:CGPoint(x:x,y:y))
                 vents.addLine(to:CGPoint(x:x+cos(a)*pitch*0.335,y:y+sin(a)*pitch*0.335))
@@ -124,43 +113,43 @@ private func drawIcon(pixels: Int) -> Data {
 
     // The controls sit on top of the cabinet, with the indicator nearest the left edge.
     let count = tiny ? 3 : 5
-    let step:CGFloat = tiny ? 198 : 121
+    let step:CGFloat = tiny ? 189 : 110
     for i in 0..<count {
-        let x = (tiny ? 368.0 : 270.0) + CGFloat(i)*step
+        let x = (tiny ? 361.0 : 292.0) + CGFloat(i)*step
         let w:CGFloat = tiny ? 134 : 84
-        let base = rect(x-w*0.59,220,w*1.18,43,21)
+        let base = rect(x-w*0.59,230,w*1.18,43,21)
         ctx.saveGState()
         shadow(7,11,0.56)
         shade(base,[0x251f1b,0x544839,0x191311,0x3f372d,0x1a150f],across:true)
         ctx.restoreGState()
-        shade(rect(x-w/2,151,w,98,19),[0x151110,0x393331,0x171517,0x0e0d0f,0x272422,0x121111],across:true)
-        let cap = CGPath(ellipseIn:CGRect(x:x-w/2,y:143,width:w,height:43),transform:nil)
+        shade(rect(x-w/2,161,w,98,19),[0x151110,0x393331,0x171517,0x0e0d0f,0x272422,0x121111],across:true)
+        let cap = CGPath(ellipseIn:CGRect(x:x-w/2,y:153,width:w,height:43),transform:nil)
         shade(cap,[0x514a41,0x181516])
         if !tiny {
             stroke(cap,3,0x0e0e0d)
             let marker = CGMutablePath()
             let bias = CGFloat([0,-17,13,-8,20][i])
-            marker.move(to:CGPoint(x:x,y:163))
-            marker.addLine(to:CGPoint(x:x+bias,y:182))
-            marker.addLine(to:CGPoint(x:x+bias,y:225))
+            marker.move(to:CGPoint(x:x,y:173))
+            marker.addLine(to:CGPoint(x:x+bias,y:192))
+            marker.addLine(to:CGPoint(x:x+bias,y:235))
             stroke(marker,small ? 13 : 8,0xfff5d5)
         }
     }
-    let ledX:CGFloat = tiny ? 213 : 171
+    let ledX:CGFloat = tiny ? 215 : 194
     let d:CGFloat = tiny ? 86 : 52
-    let lamp = rect(ledX-d/2,211-d/2,d,d,d/2)
+    let lamp = rect(ledX-d/2,221-d/2,d,d,d/2)
     stroke(lamp,small ? 17 : 10,0x594127)
     fill(lamp,0xe54c0a)
-    halo(ledX,211,d*0.9,0xff7507,0.8)
-    halo(ledX-4,205,d*0.4,0xfffbb0,1)
+    halo(ledX,221,d*0.9,0xff7507,0.8)
+    halo(ledX-4,215,d*0.4,0xfffbb0,1)
     if !tiny {
-        let jack = rect(821,187,63,49,25)
+        let jack = rect(799,197,63,49,25)
         shade(jack,[0x655032,0xefe8ce,0x837053])
-        fill(rect(829,193,47,35,17),0x241e1a)
-        shade(rect(837,198,31,24,12),[0x080707,0x524439])
+        fill(rect(807,203,47,35,17),0x241e1a)
+        shade(rect(815,208,31,24,12),[0x080707,0x524439])
     }
+    stroke(front,10,0xfff9d7,0.55)
     ctx.restoreGState()
-    stroke(front,4,0xfff9d7,0.5)
     ctx.flush()
     return rep.representation(using:.png,properties:[:])!
 }
