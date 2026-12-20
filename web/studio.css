@@ -174,7 +174,7 @@ header{gap:clamp(10px,1.5vw,28px);padding-inline:2.3vw}
 .memory button{grid-row:2}
 .memory button,.slots strong{min-width:0;height:27px;background:linear-gradient(#404144,#2b2c2f);box-shadow:inset 0 1px #ffffff1a,0 2px 2px #0007;border:1px solid #101113;border-radius:5px;color:#e2dfd7;font-size:12px;font-weight:650}
 .memory button:hover:not(:disabled){border-color:#8c8a88}
-.memory .active,.slots strong{color:#28221b;background:var(--orange);box-shadow:0 0 9px #ffa55b30}
+.memory .active,.slots strong{color:#28221b!important;background:var(--orange);box-shadow:0 0 9px #ffa55b30}
 .memory .assign{grid-area:2/6;color:var(--orange);padding:0 8px;margin-left:2px;font-size:11px}
 dialog.library{width:min(960px,95vw)}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#17181a;padding:4px;border-radius:8px;margin-bottom:14px}

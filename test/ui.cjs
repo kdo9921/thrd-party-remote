@@ -459,6 +459,10 @@ const korean=locale==='ko-KR'
  await click('recall0')
  assert.ok(await page.evaluate(()=>!modal.open&&selectedSlot===0&&!pending()))
  await click('recall2')
+ assert.ok(await page.evaluate(()=>{
+  const slot=$('[data-act=recall2].active')
+  return slot&&getComputedStyle(slot).color!==getComputedStyle(slot).backgroundColor
+ }),'Selected USER MEMORY number must remain visible')
  assert.ok(await page.evaluate(()=>window.writes===1&&tone.data.meta.name==='Test tone'&&sameTone(tone,artist[3])))
  await page.evaluate(()=>{window.failWrite=true})
  await click('assign');await click('slot3');await click('continue')
