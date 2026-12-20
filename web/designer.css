@@ -4,7 +4,13 @@ dialog.designer{width:min(770px,94vw);max-height:94vh;padding:22px 26px 24px;bac
 .designer h2{font-size:21px;letter-spacing:-.5px;margin:0}
 .designer .ai-account,.ai-bottom,.ai-welcome{display:flex;gap:12px;align-items:center}
 .ai-account{font-size:12px;color:#d8d8d9;border-bottom:1px solid var(--line);padding-bottom:9px;margin:3px 0 20px}
-.ai-account select{background:#19191b;color:#e3e3e3;max-width:258px;border-radius:5px;font:inherit;padding:5px 8px;border:1px solid var(--line)}
+.ai-account select,.ai-model select{background:#19191b;color:#e3e3e3;max-width:258px;border-radius:5px;font:inherit;padding:5px 8px;border:1px solid var(--line)}
+.ai-model{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:12px;min-width:0;font-size:12px;font-weight:500;letter-spacing:normal}
+.designer .ai-model label{color:#b9b8b7;font-size:12px}
+.ai-model select{width:204px;min-width:0;text-overflow:ellipsis}
+.ai-model select:focus-visible{outline:2px solid var(--orange)}
+.ai-model button{min-width:26px;height:28px;color:#b9b8b7}
+.ai-model button svg{width:15px}
 .ai-account .ai-link:first-of-type{margin-left:auto}
 .ai-plan{color:#9cd7b7}
 .ai-link{font-size:12px;color:#babac0;padding:0 4px;height:28px}

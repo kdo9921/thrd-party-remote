@@ -66,6 +66,29 @@ private final class ChatTransport:NSObject,URLSessionTaskDelegate {
                     newRequest request:URLRequest,completionHandler:@escaping (URLRequest?)->Void){completionHandler(nil)}
 }
 
+// Maintain the account's server order. Only pass public model names and IDs to WebKit.
+struct ToneModels {
+    let choices:[[String:String]]
+
+    init(_ catalog:ChatObject) {
+        var seen=Set<String>()
+        let models=catalog["models"] as? [ChatObject] ?? []
+        choices=models.compactMap { entry in
+            guard entry["visibility"] as? String=="list",
+                  let slug=entry["slug"] as? String,
+                  !slug.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+                  seen.insert(slug).inserted else {return nil}
+            let name=(entry["display_name"] as? String)?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+            return ["slug":slug,"name":name.isEmpty ? slug : name]
+        }
+    }
+
+    func resolve(_ selected:String) -> String? {
+        if selected.isEmpty {return choices.first?["slug"]}
+        return choices.contains(where:{$0["slug"]==selected}) ? selected : nil
+    }
+}
+
 struct ToneStream {
     var text=""
     mutating func receive(_ line:String) throws -> String? {
@@ -201,9 +224,8 @@ final class ChatGPT {
             store.accounts[j].clear()
             try store.save()
             return store.display(revoked ? "" : localized("Mac에서 로그아웃했습니다. 원격 해제는 확인되지 않았습니다. ChatGPT 설정에서 연결을 확인하세요.","Signed out on this Mac. Check ChatGPT settings to confirm that access was revoked."))
-        case "aiGenerate":
+        case "aiModels","aiGenerate":
             guard let j=store.current,j==i,store.accounts[j].enabled else {throw DesignerError.plan}
-            guard let input=args["input"] as? String,input.utf8.count<=24000 else {throw DesignerError.invalid}
             if store.accounts[j].expiry.timeIntervalSinceNow<120 {
                 let account=store.accounts[j]
                 guard !account.refresh.isEmpty else {throw DesignerError.auth}
@@ -214,16 +236,26 @@ final class ChatGPT {
                 try store.save()
             }
             guard store.accounts[j].enabled else {throw DesignerError.plan}
-            return try await generate(input,token:store.accounts[j].access)
+            let token=store.accounts[j].access
+            let catalog=try await request(LoginAttempt.resource+"/models",bearer:token)
+            let models=ToneModels(catalog)
+            if action=="aiModels" {return models.choices}
+
+            // Recheck access immediately before generation. A removed model must
+            // never cause a silent request to another model.
+            guard let input=args["input"] as? String,input.utf8.count<=24000,
+                  let selection=args["model"] as? String else {throw DesignerError.invalid}
+            var response:ChatObject=["models":models.choices]
+            guard let model=models.resolve(selection) else {return response}
+            try Task.checkCancellation()
+            response["result"]=try await generate(input,model:model,token:token)
+            return response
         default:throw DesignerError.invalid
         }
         try store.save()
         return store.display()
     }
-    private func generate(_ input:String,token:String) async throws -> String {
-        let catalog=try await request(LoginAttempt.resource+"/models",bearer:token)
-        guard let models=catalog["models"] as? [ChatObject],
-              let model=models.first(where:{$0["visibility"] as? String=="list"})?["slug"] as? String else {throw DesignerError.plan}
+    private func generate(_ input:String,model:String,token:String) async throws -> String {
         let instructions="""
         You design sounds on a Yamaha THR-II. Return one JSON object only, no markdown.
         Input includes the user's request, guitar and pickup, base tone and the catalog.

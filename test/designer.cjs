@@ -12,6 +12,11 @@ const korean=locale==='ko-KR'
   page.setDefaultTimeout(3500)
   await page.addInitScript(()=>{
    window.writes=[]
+   window.catalogs=[
+    [{slug:'alpha',name:'First model'},{slug:'beta',name:'Second & <alternate>'}],
+    [{slug:'other',name:'Other model'}]
+   ]
+   window.used=[]
    window.profile={accounts:[],current:-1,enabled:false}
    window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
     switch(arg.action){
@@ -23,13 +28,22 @@ const korean=locale==='ko-KR'
      case 'memories':return []
      case 'dirty':case 'aiCancel':return true
      case 'aiStatus':return profile
-     case 'aiLogin':return window.profile={accounts:['Test · 1'],current:0,enabled:true,welcome:true}
+     case 'aiLogin':return window.profile={accounts:['Test · 1','Test · 2'],current:0,enabled:true,welcome:true}
      case 'aiWelcome':profile.welcome=false;return profile
      case 'aiLogout':profile.current=-1;profile.enabled=false;return profile
+     case 'aiSelect':return window.profile={...profile,current:arg.index}
+     case 'aiModels':
+      if(arg.index!==profile.current)throw Error('Wrong model catalog')
+      if(window.failModels)throw Error('Offline')
+      return structuredClone(catalogs[arg.index])
      case 'aiGenerate':
+      if(arg.index!==profile.current)throw Error('Wrong account')
+      const models=structuredClone(catalogs[arg.index])
+      if(arg.model&&!models.some(m=>m.slug===arg.model))return {models}
+      used.push(arg.model)
       window.request=JSON.parse(arg.input)
       if(window.hold)await new Promise(r=>window.finish=r)
-      return JSON.stringify(window.result)
+      return {models,result:JSON.stringify(window.result)}
      default:throw Error('Unexpected '+arg.action)
     }
    }}}}
@@ -62,11 +76,16 @@ const korean=locale==='ko-KR'
   await page.waitForSelector('[data-act=aiLogin]')
   await page.screenshot({path:'build/ai-start.png'})
   await click('aiExample0');await click('aiLogin');await click('aiWelcome')
+  const picker=page.locator('#ai-model')
+  assert.deepEqual(await picker.locator('option').allTextContents(),[(korean?'자동':'Auto')+' · First model','First model','Second & <alternate>'])
+  assert.equal(await picker.inputValue(),'')
   await page.fill('#ai-guitar','Strat')
   await page.fill('#ai-pickup','Neck')
   await send('블루스',sample)
   await page.waitForSelector('[data-act=aiApply]')
   assert.equal(await page.locator('[data-act=aiApply]').innerText(),korean?'적용':'Apply')
+  assert.deepEqual(await page.evaluate(()=>used),[''])
+  await picker.selectOption('beta')
   await page.screenshot({path:'build/ai-suggestion.png'})
   assert.ok(await page.evaluate(()=>request.guitar==='Strat'&&request.pickup==='Neck'&&!json(request).includes('Secret name')&&
     !writes.length&&modal.scrollWidth===modal.clientWidth&&modal.scrollHeight===modal.clientHeight))
@@ -74,8 +93,10 @@ const korean=locale==='ko-KR'
   assert.ok(await page.evaluate(()=>side===0&&other===null&&writes.length===1&&writes[0].Amp==='THR10C_BJunior2'&&
    writes[0]['GuitarProc.SpkSimType']===7&&writes[0]['Amp.Drive']===.42&&writes[0].FX3==='L6DigitalDelay'))
   await click('designer')
+  assert.equal(await picker.inputValue(),'beta')
   await send('고음만 줄여줘',{...sample,changes:{amp:{Treble:2.1}}})
   await page.waitForSelector('[data-act=aiApply]')
+  assert.deepEqual(await page.evaluate(()=>used),['','beta'])
   assert.ok(await page.evaluate(()=>request.base.amp.Gain===4.2&&request.previousRequest==='블루스'))
   await click('aiApply')
   assert.ok(await page.evaluate(()=>side===0&&other===null&&writes.length===2&&writes[1]['Amp.Treble']===.21))
@@ -105,14 +126,42 @@ const korean=locale==='ko-KR'
   assert.equal(await page.evaluate(()=>json(tone)),refined)
   const after=await page.evaluate(()=>writes.length)
   await click('designer')
+  await page.selectOption('#ai-account','1')
+  assert.equal(await picker.inputValue(),'')
+  assert.equal(await picker.locator('option').count(),2)
+  assert.equal(await page.inputValue('#ai-guitar'),'')
+  await page.selectOption('#ai-account','0')
+  assert.equal(await picker.inputValue(),'beta')
+  await page.evaluate(()=>catalogs[0].pop())
+  const calls=await page.evaluate(()=>used.length)
+  await send('stale model',sample)
+  await page.waitForSelector('.ai-message:not(:empty)')
+  assert.equal(await page.evaluate(()=>used.length),calls)
+  assert.equal(await picker.inputValue(),'')
+  assert.equal(await page.inputValue('#ai-prompt'),'stale model')
+  await page.evaluate(()=>catalogs[0]=[])
+  await click('aiModels')
+  assert.ok(await picker.isDisabled()&&await page.isDisabled('[data-act=aiGenerate]'))
+  await page.evaluate(()=>window.failModels=true)
+  await click('aiModels')
+  assert.match(await page.innerText('.ai-message'),/Offline/)
+  await page.evaluate(()=>{window.failModels=false;catalogs[0]=[{slug:'new',name:'Fresh'}]})
+  await click('aiModels')
+  assert.ok((await picker.locator('option:checked').textContent()).includes('Fresh'))
+  await picker.selectOption('new')
   await page.evaluate(()=>window.hold=true)
   await send('cancel',sample)
   await page.waitForFunction(()=>!!window.finish)
+  assert.ok(await picker.isDisabled())
   await click('aiCancel')
   await page.evaluate(()=>finish())
   await click('aiLogout')
   assert.ok(await page.evaluate(n=>writes.length===n&&!profile.enabled,after))
+  assert.equal(await picker.count(),0)
+  await click('aiLogin');await click('aiWelcome')
+  assert.equal(await picker.inputValue(),'')
   assert.deepEqual(errors,[])
+  console.log('PASS',locale,'automatic and manual models, switching accounts, refresh, stale choice, errors and logout')
   console.log('PASS Designer login UI, privacy, preview, follow-up, validated tone, in-place A/B edits, undo/redo, cancellation, logout')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

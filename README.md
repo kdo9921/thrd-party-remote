@@ -21,6 +21,8 @@ The app follows your macOS language preferences. It opens in Korean when macOS s
 
 ## AI Tone Designer
 
+**Auto** uses the first model available to your account. You can pick another model at the top of AI Tone Designer. The app remembers your choice for each account until you sign out or quit the app.
+
 Click ✨ next to A/B and select **Continue with ChatGPT**. Describe a section of a song or the sound you want. Mention your guitar and pickup to help tailor the tone. You can refine it with a follow-up like “Roll off a little treble.”
 
 Click **Apply** to change the current tone. Use **Undo** (⌘Z) to go back.

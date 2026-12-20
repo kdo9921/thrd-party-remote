@@ -78,12 +78,31 @@ function decodeDesign(raw,base){
 const designer=(()=>{
  const examples=[ui.dreamy,ui.solo,ui.space]
  let account={accounts:[],current:-1},draft,base,lastRequest='',prompt='',guitar='',pickup='',busy='',message='',ticket=0
- const canCancel=()=>busy==='Login'||busy==='Generate'
- const busyLabel=()=>({Login:ui.signingIn,Generate:ui.generating,Logout:ui.signingOut})[busy]||ui.checkingAccount
+ let models=[],modelNotice=''
+ const selections=new Map()
+ const selectedModel=()=>selections.get(account.current)||''
+ const canCancel=()=>['Login','Generate','Models'].includes(busy)
+ const busyLabel=()=>({Login:ui.signingIn,Generate:ui.generating,Logout:ui.signingOut,Models:ui.loadingModels})[busy]||ui.checkingAccount
  const visible=()=>modal.open&&modal.classList.contains('designer')
  const control=(key,text,cls='',disabled=false)=>button('ai'+key,text,text,cls,disabled)
  const link=()=>control('Usage',ui.usage,'ai-link')
  const input=(id,label,placeholder,v)=>`<label>${label}<input id="${id}" maxlength="80" placeholder="${placeholder}" value="${esc(v)}"></label>`
+ function updateModels(list){
+  models=list
+  modelNotice=''
+  if(selectedModel()&&!models.some(m=>m.slug===selectedModel())){
+   selections.delete(account.current)
+   modelNotice=ui.modelRemoved
+  }
+  if(!models.length)modelNotice=ui.noModels
+ }
+ function modelPicker(locked){
+  const auto=models.length?ui.automatic+' · '+models[0].name:ui.automatic
+  const choices=models.map(m=>`<option value="${esc(m.slug)}" ${m.slug===selectedModel()?'selected':''}>${esc(m.name)}</option>`).join('')
+  return `<span class="ai-model"><label for="ai-model">${ui.model}</label>
+   <select id="ai-model" ${locked||!models.length?'disabled':''}><option value="">${esc(auto)}</option>${choices}</select>
+   ${ib('aiModels',ui.refreshModels,'RefreshCw','',locked)}</span>`
+ }
  function preview(p){
   const data=describeTone(p)
   const effects=designerBlocks.filter(k=>data[k].enabled).map(k=>data[k].model)
@@ -101,7 +120,7 @@ const designer=(()=>{
  function draw(){
   const active=account.connected??account.enabled,readyAI=account.enabled,locked=!!busy
   const connection=`<div class="ai-account">
-   ${account.accounts.length?`<select aria-label="${ui.account}" ${locked?'disabled':''}><option value="-1">${ui.addAccount}</option>${account.accounts.map((a,i)=>`<option value="${i}" ${account.current===i?'selected':''}>${esc(a)}</option>`).join('')}</select>`:'<b>ChatGPT</b>'}
+   ${account.accounts.length?`<select id="ai-account" aria-label="${ui.account}" ${locked?'disabled':''}><option value="-1">${ui.addAccount}</option>${account.accounts.map((a,i)=>`<option value="${i}" ${account.current===i?'selected':''}>${esc(a)}</option>`).join('')}</select>`:'<b>ChatGPT</b>'}
    ${readyAI?`<span class="ai-plan">${ui.plan}</span>`:''}
    ${link()}${active?control('Logout',ui.logout,'ai-link',locked):''}
   </div>`
@@ -117,29 +136,36 @@ const designer=(()=>{
     <section>${preview(draft?.p||base)}
     ${draft?`<p class="ai-reason">${esc(draft.reason)}</p>`:`<p>${ui.preview}</p>`}</section>
    </div>
-   <div role="status" class="ai-message">${esc(message||account.warning||'')}${message&&readyAI?control('Login',ui.loginAgain,'ai-link',locked):''}</div>
+   <div role="status" class="ai-message">${esc(message||modelNotice||account.warning||'')}${message&&readyAI?control('Login',ui.loginAgain,'ai-link',locked):''}</div>
    <div class="ai-bottom">
     <small>${readyAI?ui.privacy:ui.planRequired}</small>
     ${locked?`<span class="ai-wait">${busyLabel()}</span>${control('Cancel',ui.cancel,'',!canCancel())}`:
      !readyAI?control('Login','Continue with ChatGPT','ai-login'):
-     (draft?control('Reset',ui.reset):'')+control('Generate',draft?ui.retry:ui.generate,draft?'':'primary',!prompt.trim()||account.welcome)+
+     (draft?control('Reset',ui.reset):'')+control('Generate',draft?ui.retry:ui.generate,draft?'':'primary',!prompt.trim()||account.welcome||!models.length)+
      (draft?control('Apply',ui.apply,'primary',account.welcome||sameTone(draft.p,tone)):'')}
    </div>`
-  show('AI Tone Designer',body,'designer')
+  const selector=readyAI&&!account.welcome?modelPicker(locked):''
+  show('AI Tone Designer'+selector,body,'designer')
   const el=$('#ai-prompt')
   for(const field of modal.querySelectorAll('input,textarea')){
    field.disabled=locked
    field.oninput=()=>{
     prompt=el.value;guitar=$('#ai-guitar').value;pickup=$('#ai-pickup').value
     const generate=$('[data-act=aiGenerate]')
-    if(generate)generate.disabled=!prompt.trim()||account.welcome
+    if(generate)generate.disabled=!prompt.trim()||account.welcome||!models.length
    }
   }
   el.onkeydown=e=>{
    if(e.metaKey&&e.key==='Enter'&&!e.isComposing){e.preventDefault();$('[data-act=aiGenerate]')?.click()}
   }
-  const picker=modal.querySelector('select')
+  const picker=$('#ai-account')
   if(picker)picker.onchange=()=>action('Select',Number(picker.value))
+  const model=$('#ai-model')
+  if(model)model.onchange=()=>{
+   selections.set(account.current,model.value)
+   if(modelNotice&&!message)$('.ai-message').textContent=account.warning||''
+   modelNotice=''
+  }
   if(!locked&&!account.welcome)el.focus({preventScroll:true})
  }
  function reset(){
@@ -168,7 +194,7 @@ const designer=(()=>{
    return send()
   }
   if(key==='Select'&&index===-1)key='Login'
-  if(key==='Generate'&&(!account.enabled||!prompt.trim()||account.welcome))return
+  if(key==='Generate'&&(!account.enabled||!prompt.trim()||account.welcome||!models.length))return
   const id=++ticket
   message=''
   busy=key
@@ -177,20 +203,33 @@ const designer=(()=>{
    if(key==='Generate'){
     const source=draft?.p||base
     const input=json({request:prompt.trim(),guitar,pickup,previousRequest:lastRequest,base:describeTone(source),catalog:designerCatalog()})
-    const raw=await native('aiGenerate',{index,input})
+    const reply=await native('aiGenerate',{index,input,model:selectedModel()})
     if(id!==ticket||!visible())return
-    draft=decodeDesign(raw,source);lastRequest=prompt.trim();prompt=''
-   }else{
+    updateModels(reply.models)
+    if(reply.result===undefined)return
+    draft=decodeDesign(reply.result,source);lastRequest=prompt.trim();prompt=''
+    return
+   }
+   if(key!=='Models'){
     const updated=await native('ai'+key,{index})
+    if(key==='Logout')selections.delete(index)
     if(id!==ticket||!visible())return
     if(key==='Logout'||(account.current!==-1&&updated.current!==account.current)){reset();guitar='';pickup=''}
     account=updated
+    models=[];modelNotice=''
     if(key==='Login'&&!account.enabled)message=ui.noPlan
+   }
+   if(account.enabled&&!account.welcome){
+    busy='Models'
+    draw()
+    const list=await native('aiModels',{index:account.current})
+    if(id!==ticket||!visible())return
+    updateModels(list)
    }
   }catch(e){if(id===ticket)message=e.message||String(e)}
   finally{if(id===ticket){busy='';if(visible())draw()}}
  }
- for(const key of ['Generate','Apply','Login','Logout','Usage','Cancel','Reset','Welcome','Example0','Example1','Example2']){
+ for(const key of ['Models','Generate','Apply','Login','Logout','Usage','Cancel','Reset','Welcome','Example0','Example1','Example2']){
   actions['ai'+key]=()=>action(key)
  }
  return ()=>{

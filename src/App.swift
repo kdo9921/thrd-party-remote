@@ -95,7 +95,7 @@ import UniformTypeIdentifiers
               let args = message.body as? [String:Any], let action = args["action"] as? String else {reply(nil,localized("요청 오류","Invalid request."));return}
         let file = storage.appendingPathComponent("library.json")
         switch action {
-        case "aiStatus","aiLogin","aiSelect","aiWelcome","aiLogout","aiCancel","aiGenerate","aiUsage":
+        case "aiStatus","aiLogin","aiSelect","aiWelcome","aiLogout","aiCancel","aiModels","aiGenerate","aiUsage":
             chat.handle(action,args,reply)
         case "dirty": dirty = args["value"] as? Bool ?? false; reply(true,nil)
         case "open":

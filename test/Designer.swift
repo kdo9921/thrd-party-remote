@@ -5,6 +5,19 @@ import CryptoKit
 // No live ChatGPT account, persistent credentials, or amp required.
 @main struct DesignerTests {
     @MainActor static func main() async throws {
+        let models=ToneModels(["models":[
+            ["visibility":"hide","slug":"hidden"],
+            ["visibility":"list","slug":"first","display_name":"First choice","extra":"private"],
+            ["visibility":"list","slug":"second"],
+            ["visibility":"list","slug":"first"],
+            ["visibility":"list","slug":" "],
+            ["visibility":"list"]
+        ]])
+        precondition(models.choices==[["name":"First choice","slug":"first"],["name":"second","slug":"second"]])
+        precondition(models.resolve("")=="first" && models.resolve("second")=="second")
+        precondition(models.resolve("hidden")==nil && models.resolve("removed")==nil)
+        precondition(ToneModels([:]).resolve("")==nil)
+        print("PASS account model order, automatic and manual selection, unavailable models")
         let attempt=LoginAttempt()
         let address="http://127.0.0.1:3000/auth/callback"
         let ignored=try attempt.callback("/auth/callback?code=bad&state=other",redirect:address,client:"one")
