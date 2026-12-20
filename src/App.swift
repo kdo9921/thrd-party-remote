@@ -70,12 +70,7 @@ import UniformTypeIdentifiers
         NSApp.activate(ignoringOtherApps:true)
     }
     @objc private func showAbout(_ sender:Any?) {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        let tagline = NSAttributedString(string:localized("프리셋을 고르는 게 불편해서 손보다가\n다른 기능도 하나둘 고쳐 봤습니다.","I wanted an easier way to pick presets.\nAlong the way, I tweaked a few other things too."),attributes:[
-            .font:NSFont.systemFont(ofSize:12), .paragraphStyle:paragraph
-        ])
-        NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName,.credits:tagline])
+        NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName])
     }
     private var dirty = false, writing = false
     private func canClose() -> Bool {
