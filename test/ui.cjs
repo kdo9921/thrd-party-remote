@@ -160,7 +160,7 @@ const korean=locale==='ko-KR'
    assert.equal(await page.locator('.cabview .active').getAttribute('data-act'),'cab'+i)
    if(i===11){
      assert.deepEqual(await page.evaluate(()=>['.cabview .active','.chooser [data-act=cabs]','[data-act=page3] small','.cab11 .cloth span'].map(s=>$(s).textContent)),
-       ['Yamaha 2×12','Yamaha 2×12','Yamaha 2×12','Solid State'])
+       ['Yamaha 2×12','Yamaha 2×12','Yamaha 2×12','Yamaha'])
    }
  }
  for(const [action,index] of [['right',0],['left',16],['undo',0],['redo',16]]){
@@ -550,10 +550,9 @@ const korean=locale==='ko-KR'
        render()
        const dials=all('.stack .dial')
        if(!$('.stack.'+a.design)||dials.length!==5||!dials.every(exposed))problems.push(a.id)
-       if($('.badge').textContent!==a.badge||brands.test($('.head').textContent)||!$('.reference').textContent.includes(a.ref))problems.push(a.id+' badge')
+       if($('.badge').textContent!==a.channel||brands.test($('.head').textContent)||!$('.reference').textContent.includes(a.ref))problems.push(a.id+' badge')
        if(a.channel==='Lead'){
-         const name={Classic:'Plexi',Boutique:'Plexi 1987X',Modern:'Brit 800'}[a.bank]
-         if($('.badge').textContent!==name||a.bank==='Modern'&&$('.switches strong').firstChild.textContent!==name)problems.push(a.bank+' lead label')
+         if(a.bank==='Modern'&&$('.switches strong').firstChild.textContent!==a.channel)problems.push(a.bank+' lead label')
          if(a.bank!=='Modern'){
            const head=$('.head').getBoundingClientRect(),panel=$('.face').getBoundingClientRect()
            plexis[a.bank]={head,panel,cover:getComputedStyle($('.trim')).backgroundImage}
@@ -575,7 +574,7 @@ const korean=locale==='ko-KR'
        render()
        const head=$('.cabview .stack.'+a.design)
        const scales=all('.miniDial .scale')
-       if(!head||!exposed(head)||head.querySelector('.badge').textContent!==a.badge||
+       if(!head||!exposed(head)||head.querySelector('.badge').textContent!==a.channel||
           scales.length!==5||!scales.every((el,i)=>el.style.getPropertyValue('--deg')===group(2)[ampKnobs[i]]*280-140+'deg'))
         problems.push(a.id+' cabinet head')
      }
@@ -594,7 +593,8 @@ const korean=locale==='ko-KR'
        if(head.top<stage.top||box.bottom>stage.bottom||head.bottom>box.top||box.top-head.bottom>10||
           Math.abs(head.x+head.width/2-box.x-box.width/2)>1||!exposed($('.cabview .stack')))
          problems.push(name+' rig layout')
-       if(brands.test(cabinet.textContent)||!$('.reference').textContent.includes(cabs[i][1]))problems.push(name+' reference')
+       if(!$('.reference').textContent.includes(cabs[i][1]))problems.push(name+' reference')
+       if(name!=='Bypass'&&cabinet.textContent.trim()!==name.split(' ').slice(0,-1).join(' '))problems.push(name+' cabinet badge')
        if(!cabinet||!exposed(cabinet)||all('.cabview .cloth b').length!==(parseInt(name.split(' ').pop())||0)
           ||!all('.cabview .cablist button').every(exposed))problems.push(name)
      })

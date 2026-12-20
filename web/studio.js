@@ -75,10 +75,12 @@ function screws(){return '<b class="screw"></b>'.repeat(4)}
 // Decorative hardware. Only the five THR controls are interactive.
 const corners='<div class="guards" aria-hidden="true">'+ '<i></i>'.repeat(4)+'</div>'
 function speaker(id){
- const [name,,badge,plate]=cabs[id],n=Number(name.match(/(\d)×/)?.[1]||0)
- if(!n)return '<div class="noCab"><span>Cabinet bypass</span></div>'
+ const [name]=cabs[id]
+ const size=name.match(/ (\d+)×\d+$/)
+ if(!size)return '<div class="noCab"><span>Cabinet bypass</span></div>'
+ const n=Number(size[1]),badge=name.slice(0,size.index)
  return `<div class="speaker n${n} cab${id}" aria-label="${name}">
-   <div class="cloth">${'<b></b>'.repeat(n)}${badge?'<span>'+badge+'</span>':''}${plate?'<small>'+plate+'</small>':''}</div>
+   <div class="cloth">${'<b></b>'.repeat(n)}<span>${badge}</span></div>
    ${corners}</div>`
 }
 function hardware(a){
@@ -87,7 +89,7 @@ function hardware(a){
    '<div class="jack"><b></b><span>INPUT</span></div>'
  ]
  if(a.design==='brit800')return [
-   '<div class="switches" aria-hidden="true"><div><b></b>Power</div><div><b></b>Standby</div><strong>'+a.badge+'<small>LEAD SERIES</small></strong></div>',
+   '<div class="switches" aria-hidden="true"><div><b></b>Power</div><div><b></b>Standby</div><strong>'+a.channel+'<small>'+a.bank.toUpperCase()+' SERIES</small></strong></div>',
    '<div class="sockets" aria-hidden="true"><div>High<b></b></div><div>Low<b></b></div></div>'
  ]
  return [
@@ -96,7 +98,7 @@ function hardware(a){
  ]
 }
 function fascia(a){
- const badge='<div class="badge">'+a.badge+'</div>'
+ const badge='<div class="badge">'+a.channel+'</div>'
  if(a.skin==='ivory'||a.design==='stealth'){
    const ch=a.design==='brown'?2:3
    return '<div class="braces"></div>'+badge+'<div class="channel">CH '+ch+'</div>'
@@ -193,7 +195,7 @@ function presetGroups(tab,filter){
   const detail=id==='starred'?rows[i]:null
   const note=detail?[detail.label,detail.note].filter(Boolean).join(' · '):rows?.[i][9]||''
   const key=detail?.key||favoriteKey(id,p)
-  const text=[name,a.channel,a.bank,a.ref,a.badge,cabinet,note].join(' ').toLowerCase()
+  const text=[name,a.channel,a.bank,a.ref,a.alias,cabinet,note].join(' ').toLowerCase()
   if(terms.every(q=>text.includes(q)))buckets.get(a).push({p,i,name,cabinet,note,key})
  })
  const found=[...buckets].filter(([,items])=>items.length)

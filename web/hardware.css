@@ -274,16 +274,13 @@
 }
 .cloth:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,#0005,transparent 27%,#fff1 46%,#0003 85%),var(--weave);box-shadow:inset 0 0 1.2cqw #000a}
 .cloth b{width:87%;aspect-ratio:1;border-radius:50%;opacity:.39;background:radial-gradient(#101010 14%,#343331 16%,#101010 38%,#060605 54%,#2b2927 56%,#080807 61%,#333230 64%,#070707 68%,transparent 70%)}
-.cloth span,.cloth small{position:absolute;z-index:1;top:7%;color:#f8f2df;text-shadow:0 .35cqw #675e4c,0 .8cqw .7cqw #000d}
-.cloth span{font:10cqw/1 var(--script);transform:rotate(-6deg) skew(-6deg)}
-.cloth small{top:auto;bottom:3%;right:3%;font:700 2.7cqw Helvetica;background:#1b1917;border:.25cqw solid #958b73;padding:.35em .7em}
+.cloth span{position:absolute;z-index:1;top:7%;color:#f8f2df;text-shadow:0 .35cqw #675e4c,0 .8cqw .7cqw #000d;font:10cqw/1 var(--script);transform:rotate(-6deg) skew(-6deg)}
 .n2 .cloth{aspect-ratio:1.8}
 .n1 .cloth{grid-template-columns:1fr;aspect-ratio:1.25}
 .n1 .cloth b{width:73%}
 .cab0 .cloth{background:linear-gradient(#444446,#292727 49%,#191919 51%,#222)}
 .cab0 .cloth b{opacity:.55}
 .cab0 .cloth span{font-size:12cqw;top:31%}
-.cab0 .cloth small{right:auto;left:2%;bottom:2%;color:#d6bc78}
 .cab1,.cab12{--grill:#201f21;--rim:#5c5854;--weave:var(--basket)}
 :is(.cab1,.cab6,.cab12,.cab10) .cloth span{
  font:900 5cqw/1 Helvetica;letter-spacing:.02em;text-transform:uppercase;transform:none;

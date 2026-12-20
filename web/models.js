@@ -1,4 +1,5 @@
 // Reference names are tonal inspirations in the user's "Amp & Cab Models" sheet.
+// Former amp badges remain searchable as preset aliases.
 // Device IDs and cabinet order follow the THR-II preset / USB format.
 const banks=['Classic','Boutique','Modern'],channels=['Clean','Crunch','Lead','Hi Gain','Special','Bass','Acoustic','Flat']
 const amps=[
@@ -26,26 +27,26 @@ const amps=[
  ['THR30_JKBass2','British bass · Original','British Bass','bass','vintage'],
  ['THR10_Aco_Dynamic1','Dynamic Mic','Dynamic','wood','dynamic'],
  ['THR10_Flat_V','Mid scoop','Mid Scoop','silver','scoop']
-].map(([id,ref,badge,skin,design],i)=>({id,ref,badge,skin,design,bank:banks[i>>3],channel:channels[i%8],index:i}))
-// THR name, reference, descriptive badge and optional secondary plate.
+].map(([id,ref,alias,skin,design],i)=>({id,ref,alias,skin,design,bank:banks[i>>3],channel:channels[i%8],index:i}))
+// Full THR name and reference. The grille uses the name without the speaker size.
 const cabs=[
- ['British 4×12','Marshall 1960A','British','Lead'],
- ['American 4×12','Mesa/Boogie Rectifier','American'],
- ['Brown 4×12','Peavey 5150','Brown','4×12'],
- ['Vintage 4×12','Bogner 4×12','Vintage'],
- ['Fuel 4×12','Diezel 4×12','Fuel'],
- ['Juicy 4×12','Orange 4×12','Citrus'],
- ['Mods 4×12','Hiwatt 4×12','Mods'],
- ['American 2×12','Fender Twin Reverb','Twin'],
- ['British 2×12','VOX AC30','Chime 30'],
- ['British Blues 2×12','Marshall Bluesbreaker','Blues'],
- ['Boutique 2×12','Matchless DC-30','Class A'],
- ['Yamaha 2×12','Yamaha F100-212','Solid State'],
- ['California 1×12','Mesa/Boogie Mark III','California'],
- ['American 1×12','Fender Deluxe Reverb','American'],
- ['American 4×10','Fender Tweed · Style','Tweed'],
- ['Boutique 1×12','Japanese custom cabinet',''],
- ['Bypass','Cabinet off','']
+ ['British 4×12','Marshall 1960A'],
+ ['American 4×12','Mesa/Boogie Rectifier'],
+ ['Brown 4×12','Peavey 5150'],
+ ['Vintage 4×12','Bogner 4×12'],
+ ['Fuel 4×12','Diezel 4×12'],
+ ['Juicy 4×12','Orange 4×12'],
+ ['Mods 4×12','Hiwatt 4×12'],
+ ['American 2×12','Fender Twin Reverb'],
+ ['British 2×12','VOX AC30'],
+ ['British Blues 2×12','Marshall Bluesbreaker'],
+ ['Boutique 2×12','Matchless DC-30'],
+ ['Yamaha 2×12','Yamaha F100-212'],
+ ['California 1×12','Mesa/Boogie Mark III'],
+ ['American 1×12','Fender Deluxe Reverb'],
+ ['American 4×10','Fender Tweed · Style'],
+ ['Boutique 1×12','Japanese custom cabinet'],
+ ['Bypass','Cabinet off']
 ]
 const groups=['Gate','FX1Compressor','Amp','Cab','FX2Effect','FX3EffectEcho','FX4EffectReverb'].map(n=>'THRGroup'+n)
 const units=['GuitarProc','FX1','Amp','GuitarProc','FX2','FX3','FX4']
