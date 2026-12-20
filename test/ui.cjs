@@ -113,11 +113,16 @@ const korean=locale==='ko-KR'
  await click('amps')
  assert.ok(await page.evaluate(()=>{
   const choices=all('.models button')
-  return choices.length===24&&choices.every((b,i)=>b.textContent===amps[i].channel&&
-   b.getAttribute('aria-label')===amps[i].bank+' '+amps[i].channel&&b.dataset.act==='model'+i)&&
+  return choices.length===24&&choices.every((b,i)=>{
+   const {id,bank,channel,ref}=amps[i],sound=ui.ampSounds[id]
+   return sound?.trim()&&sound!==ref&&b.querySelector('span').firstChild.textContent===channel&&
+    b.querySelector('small').textContent===sound&&b.scrollWidth<=b.clientWidth&&b.scrollHeight<=b.clientHeight&&
+    b.getAttribute('aria-label')===bank+' '+channel+' · '+sound&&b.dataset.act==='model'+i
+  })&&
    all('.models .active').length===1&&$('.models .active').dataset.act==='model'+amp().index&&
    !!$('.models .active svg')
  }))
+ assert.match(await page.locator('[data-act="model17"] small').innerText(),korean?/서스테인/:/sustain/)
  await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
  const ampSnapshot=await page.evaluate(()=>({tone:json(tone),writes:window.adjustCount}))

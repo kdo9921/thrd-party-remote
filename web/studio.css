@@ -148,10 +148,12 @@ button.primary,button.primary:hover:not(:disabled){color:#251c13;background:var(
 dialog.library{width:560px}.search{gap:10px}.list{overflow:auto;height:55vh;margin-top:14px}
 .list button{width:100%;margin:4px 0}.list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list small{flex-shrink:0}
 dialog h4{margin:16px 0 10px;color:var(--orange)}
-.amp-picker{width:min(90vw,640px)}
+.amp-picker{width:min(92vw,824px)}
 .models{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .models h4{margin:0 0 8px}
-.models button{width:100%;height:clamp(38px,5.25vh,46px);font-weight:600;margin-top:4px}
+.models button{width:100%;height:clamp(44px,6.5vh,56px);font-weight:600;margin-top:4px;padding-inline:12px}
+.models small{display:block;margin-top:3px;font-weight:400;white-space:nowrap}
+.models .active small{color:#efc79f}
 dialog small{color:#b6b6b6;font-size:12px}
 #notice{position:absolute;pointer-events:none;left:50%;bottom:16vh;transform:translate(-50%,6px);padding:12px 19px;border:1px solid #fff2;background:#242426;border-radius:9px;opacity:0;transition:.2s;box-shadow:0 5px 24px #0009;z-index:10}
 #notice.show{opacity:1;transform:translate(-50%,0)}#notice.error{color:#ffb78e}

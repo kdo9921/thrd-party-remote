@@ -551,7 +551,10 @@ const actions={
    const columns=banks.map(bank=>{
      const choices=amps.filter(a=>a.bank===bank).map(a=>{
        const active=a===current
-       return button('model'+a.index,bank+' '+a.channel,a.channel+(active?icon('Check',15):''),active?'active':'')
+       const sound=ui.ampSounds[a.id]
+       const label=bank+' '+a.channel+' · '+sound
+       const name='<span>'+esc(a.channel)+'<small>'+esc(sound)+'</small></span>'
+       return button('model'+a.index,esc(label),name+(active?icon('Check',15):''),active?'active':'')
      }).join('')
      return '<section><h4>'+bank+'</h4>'+choices+'</section>'
    })
