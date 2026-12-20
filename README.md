@@ -1,8 +1,12 @@
 # THR'd Party Remote
 
+한국어 · [English](README.en.md)
+
 Yamaha THR-II 시리즈를 위한 비공식 macOS 에디터입니다.
 
 THR Remote에서 프리셋을 고르는 게 불편해서 손보다가 다른 기능도 하나둘 고쳐 봤습니다.
+
+macOS에서 앱 언어가 한국어면 한국어로, 그 외에는 영어로 표시됩니다.
 
 ## 주요 기능
 
