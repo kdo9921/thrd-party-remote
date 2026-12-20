@@ -16,7 +16,7 @@ const korean=locale==='ko-KR'
  window.outputWrites=[]
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
- case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:sessionStorage.library||'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
+ case 'init':return {customLabels:sessionStorage.customLabels,factory:location.hash==='#no-yamaha'?[]:factory,local:sessionStorage.library||'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
  case 'favorites':sessionStorage.favorites=JSON.stringify(arg.keys);return true
  case 'outputs':return {...window.levels}
  case 'setOutput':{
@@ -673,6 +673,37 @@ const korean=locale==='ko-KR'
  const gateOn=await page.evaluate(()=>enabled(0))
  await page.locator('.compact .foot').click({position:{x:14,y:14}})
  assert.notEqual(await page.evaluate(()=>enabled(0)),gateOn)
+ // Load local text via the same startup reply as the native host.
+ const custom={amp:{THR10_Lead:'  A & B <svg>  ',THR10C_Deluxe:7,THR10_Brit:'   '},
+  cabinet:{'British 4×12':'North','British 2x12':'West','Bypass':'Hidden'}}
+ for(const config of [JSON.stringify(custom),'{broken']){
+  await page.evaluate(value=>{sessionStorage.customLabels=value},config)
+  await page.reload()
+  await page.waitForSelector('.device .found')
+  const result=await page.evaluate(()=>{
+   group(2)['@asset']='THR10_Lead'
+   group(3).SpkSimType=0
+   const before=json(tone),badges=[]
+   for(screen of [2,3]){
+    render()
+    badges.push([$('.badge').textContent,$('.cloth span').textContent])
+    if($('.badge svg')||title(2)!=='Lead'||title(3)!=='British 4×12')throw Error('Unexpected badge markup or title')
+   }
+   if(json(tone)!==before||json(designerCatalog()).includes('A & B')||window.adjustCount)throw Error('Label leaked into tone or catalog')
+   group(2)['@asset']='THR10C_Deluxe'
+   group(3).SpkSimType=8
+   render()
+   badges.push([$('.badge').textContent,$('.cloth span').textContent])
+   group(2)['@asset']='THR10_Brit'
+   group(3).SpkSimType=16
+   render()
+   badges.push([$('.badge').textContent,$('.noCab').textContent])
+   return badges
+  })
+  const pair=config==='{broken'?['Lead','British']:['A & B <svg>','North']
+  assert.deepEqual(result,[pair,pair,['Clean',config==='{broken'?'British':'West'],['Lead','Cabinet bypass']])
+ }
+ console.log('PASS local badge text, fallback, both views and unchanged tone data')
  assert.equal(errors.length,0)
  console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, compact five-knob layouts, tape controls, delay and decay displays, reverb navigation, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}

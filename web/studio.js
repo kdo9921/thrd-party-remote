@@ -68,8 +68,30 @@ function render(){
   hero=pedal(s)+`<div class="choices">${options.length>1?options.map((id,i)=>button('fx'+i,effects[s][id][0],effects[s][id][0],group(s)['@asset']===id?'active':'')).join(''):''}</div>`
  }
  $('main').innerHTML=`<div class="picker">${picker}</div><div class="stage">${hero}</div>`
+ if(customLabels&&(s===2||s===3)){
+  const name=cabs[cab()][0]
+  setBadge('.grille .badge',customLabels.amp?.[a.id])
+  setBadge('.cloth span',customLabels.cabinet?.[name]??customLabels.cabinet?.[name.replace('×','x')])
+ }
  if(s===5)updateDelay()
  if(s===6)updateReverb()
+}
+// Optional local artwork only. Keep model names, presets and the AI catalog unchanged.
+let customLabels
+function setBadge(selector,value){
+ if(typeof value!=='string'||!value.trim())return
+ const badge=$(selector)
+ if(!badge)return
+ badge.textContent=value.trim()
+ badge.style.whiteSpace='nowrap'
+ // Shrink only oversized labels, keeping the original typeface and container-relative sizing.
+ const width=badge.scrollWidth,limit=Math.min(badge.parentElement.clientWidth*.6,badge.clientWidth)
+ if(limit&&width>limit+1){
+  const container=badge.closest('.stack,.speaker')
+  const base=parseFloat(getComputedStyle(container).width)
+  const font=parseFloat(getComputedStyle(badge).fontSize)
+  badge.style.fontSize=100*font/base*limit/width+'cqw'
+ }
 }
 function screws(){return '<b class="screw"></b>'.repeat(4)}
 // Decorative hardware. Only the five THR controls are interactive.
@@ -710,6 +732,7 @@ async function poll(){
 }
 async function start(){
  const data=await native('init')
+ try{customLabels=JSON.parse(data.customLabels||'null')}catch{customLabels=null}
  for(const text of data.factory){try{factory.push(validate(JSON.parse(text)))}catch(e){console.warn(e)}}
  const installed=new Set(factory.map(p=>p.data.meta.name.toLowerCase()))
  for(const row of fallbackRows)if(!installed.has(row[0].toLowerCase()))factory.push(decodePreset(row))

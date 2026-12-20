@@ -22,6 +22,7 @@ test-results/
 *.thral6p
 *.thrtml6p
 library.json
+custom-labels.json
 CachedTHRSymbolTable
 *.syx
 *.bin

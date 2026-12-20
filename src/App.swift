@@ -11,6 +11,12 @@ import UniformTypeIdentifiers
     private var storage: URL {
         FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("My THR Remote")
     }
+    private func customLabels() -> String {
+        let url = storage.appendingPathComponent("custom-labels.json")
+        guard let info = try? url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]),
+              info.isRegularFile == true, let size = info.fileSize, size <= 64 * 1024 else {return ""}
+        return (try? String(contentsOf:url,encoding:.utf8)) ?? ""
+    }
     static func main() {
         let app = NSApplication.shared
         let studio = Studio()
@@ -125,7 +131,7 @@ import UniformTypeIdentifiers
                 let factory=files.filter{$0.pathExtension=="thrl6p"}.sorted{$0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending}.compactMap{try? String(contentsOf:$0,encoding:.utf8)}
                 let local=FileManager.default.fileExists(atPath:file.path) ? try String(contentsOf:file,encoding:.utf8) : "[]"
                 let favorites=UserDefaults.standard.stringArray(forKey:"favoritePresets") ?? []
-                reply(["factory":factory,"local":local,"favorites":favorites],nil)
+                reply(["factory":factory,"local":local,"favorites":favorites,"customLabels":customLabels()],nil)
             }catch{reply(nil,error.localizedDescription)}
         case "favorites":
             guard let keys=args["keys"] as? [String] else {reply(nil,localized("즐겨찾기 저장 오류","Could not save favorites."));return}
