@@ -20,7 +20,7 @@ const amps=[
  ['THR10_Aco_Tube1','Tube Mic','Tube','wood','tube'],
  ['THR10_Flat_B','Low boost','Low Boost','silver','boost'],
  ['THR30_Carmen','Dr. Z Carmen Ghia','Chime 18','red','carmen'],
- ['THR30_SR101','VOX AC30 · Style','Chime 30','diamond','royal'],
+ ['THR30_SR101','Vox AC30 and Matchless DC30','Chime 30','diamond','royal'],
  ['THR10_Brit','Marshall JCM800 · Mod','Brit 800','gold','brit800'],
  ['THR10X_Brown2','EVH 5150 III · Channel 3','Red III','ivory','brown2'],
  ['THR30_Stealth','EVH 5150 III S · CH 3 + Boost','Boost III','steel','stealth'],
