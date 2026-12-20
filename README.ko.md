@@ -6,6 +6,8 @@ Yamaha THR-II 시리즈를 위한 비공식 macOS 에디터입니다.
 
 THR Remote에서 프리셋을 고르는 게 불편해서 손보다가 다른 기능도 하나둘 고쳐 봤습니다.
 
+![High Gain 800 프리셋의 Modern Lead 앰프 조절 화면](docs/screenshots/amp-ko.jpg)
+
 macOS에서 앱 언어가 한국어면 한국어로, 그 외에는 영어로 표시됩니다.
 
 ## 주요 기능
@@ -14,6 +16,19 @@ macOS에서 앱 언어가 한국어면 한국어로, 그 외에는 영어로 표
 - Yamaha, 아티스트, [커뮤니티 프리셋](https://docs.google.com/spreadsheets/d/1iCpzMCJel5KrscVNGrGS9esj6IM7rgZo2pEAmYHrj48/edit?gid=0#gid=0) 제공
 - 사용자 프리셋 및 즐겨찾기 관리
 - A/B 톤 비교
+
+| 캐비넷 | 테이프 에코 |
+| :---: | :---: |
+| ![Classic Lead 헤드와 British 4×12 캐비넷](docs/screenshots/cabinet-ko.jpg) | ![노브 다섯 개와 풋스위치가 있는 Tape Echo 페달](docs/screenshots/echo-ko.jpg) |
+
+<details>
+<summary>프리셋과 앰프 선택 화면 보기</summary>
+
+| 프리셋 라이브러리 | 앰프 모델 |
+| :---: | :---: |
+| ![Classic, Boutique, Modern으로 나눈 Lead 프리셋 목록](docs/screenshots/presets-ko.png) | ![Modern Lead를 선택한 앰프 모델 목록](docs/screenshots/models-ko.png) |
+
+</details>
 
 ## 본체 음량
 
@@ -24,6 +39,8 @@ macOS에서 앱 언어가 한국어면 한국어로, 그 외에는 영어로 표
 기본값인 **자동**은 현재 계정의 모델 목록에서 첫 번째 모델을 사용합니다. AI Tone Designer 상단에서 다른 모델을 선택하면 로그아웃하거나 앱을 종료할 때까지 계정별로 선택을 기억합니다.
 
 상단 A/B 오른쪽의 ✨ 버튼에서 **Continue with ChatGPT**를 선택하고, 곡의 구간이나 원하는 분위기를 적어 보세요. 기타와 픽업을 함께 적으면 톤을 맞추는 데 도움이 됩니다. “고음만 조금 줄여 줘”처럼 추가로 요청할 수도 있습니다. **적용**을 누르면 현재 톤이 바뀝니다. 이전 설정으로 돌아가려면 **실행 취소**(⌘Z)를 누르세요.
+
+![넥 싱글 코일 픽업에 어울리는 따뜻한 클린 톤과 테이프 에코 요청 예시](docs/screenshots/designer-ko.png)
 
 이 기능은 [ChatGPT 플랜 사용 권한](https://developers.openai.com/siwc/token-sharing-open-source)이 있는 계정에서 선택적으로 사용할 수 있습니다. 생성할 때 입력한 내용과 톤 설정을 OpenAI에 보내며, 인증 정보는 Mac 키체인에 보관합니다.
 
