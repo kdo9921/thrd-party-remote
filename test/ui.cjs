@@ -123,6 +123,7 @@ const korean=locale==='ko-KR'
    !!$('.models .active svg')
  }))
  assert.match(await page.locator('[data-act="model17"] small').innerText(),korean?/서스테인/:/sustain/)
+ assert.match(await page.locator('.amp-picker .amp-source').innerText(),korean?/야마하 THR-II/:/Yamaha’s THR-II/)
  await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
  const ampSnapshot=await page.evaluate(()=>({tone:json(tone),writes:window.adjustCount}))
@@ -567,6 +568,14 @@ const korean=locale==='ko-KR'
      if(c.cover!==b.cover||Math.abs(b.head.width/c.head.width-665/750)>.01||
         Math.abs(c.head.bottom-b.head.bottom)>1||Math.abs(c.panel.width-b.panel.width)>1)
        problems.push('Plexi finish or proportions')
+     group(3).SpkSimType=9
+     render()
+     const cloth=$('.stack .cab9 .cloth'),panel=getComputedStyle(cloth,'::before')
+     const panelHeight=parseFloat(panel.height)
+     const visibleHeight=Math.min(panelHeight,$('footer').getBoundingClientRect().top-cloth.getBoundingClientRect().top)
+     const script=cloth.querySelector('span').getBoundingClientRect()
+     if(Math.abs(script.top+script.height/2-cloth.getBoundingClientRect().top-visibleHeight/2)>1||script.bottom>$('footer').getBoundingClientRect().top)
+       problems.push('British Blues badge alignment')
      screen=3
      for(const a of amps){
        group(2)['@asset']=a.id

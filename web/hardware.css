@@ -326,6 +326,14 @@
 .cab15{background:repeating-linear-gradient(87deg,#ffffff0e 0 1px,#200e0124 2px 5px,transparent 6px 10px),linear-gradient(130deg,#4a2517,#ad7441,#5e2f1a)}
 .stack .cloth span{top:1.5cqw;font-size:5.3cqw}
 .stack .cab0 .cloth span{font-size:6.6cqw}
+/* Center the script on the visible leather, even when the footer hides the grille. */
+.stage:has(> .stack .cab9){container-type:size}
+.stack .cab9 .cloth span{
+ /* 92% of the stage minus head, feet and padding, in units of the 98%-wide cloth. */
+ --visible:calc(92cqh - (34.8cqw + 1.5cqw + 3cqw) / .98);
+ top:min(12% - .3cqw,var(--visible) / 2);translate:0 -50%;
+ font-size:min(5.3cqw,var(--visible) * .63)
+}
 .stack :is(.cab1,.cab6,.cab10,.cab12,.cab8) .cloth span{font-size:3.3cqw}
 .stack .cab5 .cloth span:before{display:none}
 .stack .noCab{display:none}

@@ -148,7 +148,8 @@ button.primary,button.primary:hover:not(:disabled){color:#251c13;background:var(
 dialog.library{width:560px}.search{gap:10px}.list{overflow:auto;height:55vh;margin-top:14px}
 .list button{width:100%;margin:4px 0}.list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list small{flex-shrink:0}
 dialog h4{margin:16px 0 10px;color:var(--orange)}
-.amp-picker{width:min(92vw,824px)}
+.amp-picker{width:min(92vw,824px);padding-bottom:16px}
+.amp-source{margin:14px 0 0;font-size:12px;line-height:16px;color:#b6b6b6;text-align:center}
 .models{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .models h4{margin:0 0 8px}
 .models button{width:100%;height:clamp(44px,6.5vh,56px);font-weight:600;margin-top:4px;padding-inline:12px}

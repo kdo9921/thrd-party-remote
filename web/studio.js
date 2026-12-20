@@ -560,7 +560,7 @@ const actions={
      }).join('')
      return '<section><h4>'+bank+'</h4>'+choices+'</section>'
    })
-   show(ui.chooseAmp,'<div class="models">'+columns.join('')+'</div>','amp-picker')
+   show(ui.chooseAmp,'<div class="models">'+columns.join('')+'</div><p class="amp-source">'+esc(ui.ampSource)+'</p>','amp-picker')
  },
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
  usb:()=>show('THR30II Wireless','<p>'+esc(ready?ui.live:warning||ui.plugIn)+'</p><div class="actions">'+button('read',ui.readTone,ui.readTone,'primary')+'</div>'),

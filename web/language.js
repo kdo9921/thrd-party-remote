@@ -24,6 +24,7 @@ const ui=(()=>{
   toggle:text(' 켜기 / 끄기',' on/off'),
   previousAmp:text('이전 앰프','Previous amp'),
   chooseAmp:text('앰프 모델 선택','Choose amp model'),
+  ampSource:text('야마하 THR-II 매뉴얼의 앰프 설명을 요약했습니다.','Tone summaries are based on Yamaha’s THR-II Reference Manual.'),
   // Tone summaries based on Yamaha's THR-II Reference Manual, p. 20.
   ampSounds:{
    THR10C_Deluxe:text('밝고 중역이 선명한 미국식 클린','Bright US clean, strong mids'),
