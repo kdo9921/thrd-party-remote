@@ -18,13 +18,17 @@ function describeTone(p) {
  return blocks
 }
 function designerCatalog(){
- const result={cabinet:cabs.map(c=>c[0])}
+ const result={
+  amp:Object.fromEntries(amps.map(a=>[ampTitle(a),a.ref])),
+  cabinet:Object.fromEntries(cabs.map(([name,reference])=>[name,reference]))
+ }
  for(const i of [0,1,4,5,6]){
   result[designerBlocks[i]]=Object.fromEntries(Object.values(effects[i]).map(([name,...ks])=>[name,ks.map(designerLabel)]))
  }
- result.amp=Object.fromEntries(amps.map(a=>[ampTitle(a),a.ref]))
  return result
 }
+// Only bundled model data belongs in the shared developer message.
+const toneCatalog=json(designerCatalog(),null,2)
 function decodeDesign(raw,base){
  const fail=()=>{throw Error(ui.badDesign)}
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
@@ -202,8 +206,11 @@ const designer=(()=>{
   try{
    if(key==='Generate'){
     const source=draft?.p||base
-    const input=json({request:prompt.trim(),guitar,pickup,previousRequest:lastRequest,base:describeTone(source),catalog:designerCatalog()})
-    const reply=await native('aiGenerate',{index,input,model:selectedModel()})
+    const input=json({
+     responseLanguage:language==='ko'?'Korean':'English',
+     guitar,pickup,base:describeTone(source),previousRequest:lastRequest,request:prompt.trim()
+    })
+    const reply=await native('aiGenerate',{index,input,catalog:toneCatalog,model:selectedModel()})
     if(id!==ticket||!visible())return
     updateModels(reply.models)
     if(reply.result===undefined)return

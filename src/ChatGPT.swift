@@ -89,6 +89,41 @@ struct ToneModels {
     }
 }
 
+enum TonePrompt {
+    // Keep this first message stable across requests, languages and refinements.
+    static func body(model:String,catalog:String,input:String) throws -> Data {
+        let instructions="""
+        Design guitar tones for a Yamaha THR-II. Return one JSON object without Markdown.
+        The user supplies responseLanguage, guitar, pickup, base, previousRequest and request.
+        Use request as the current goal and previousRequest as context for refinements.
+        Approximate the requested song, player or mood without claiming to have heard any audio.
+
+        Return {"name":"short tone title","reason":"brief explanation and playing tip","changes":{}}.
+        Write reason in responseLanguage. Keep name within 63 UTF-8 bytes.
+        Include only changed blocks in changes. Follow the block names and value types in base.
+        Omit unchanged knobs. When switching effect models, specify all knobs for the new model.
+        Use a boolean for enabled. Set knobs from 0 to 10 in tenths, except Thresh in dB from -96 to 0.
+        For a new sound, pair an amp with a suitable cabinet and effects. Keep Master and compressor Level moderate.
+        For refinements, preserve any settings the user asks to keep.
+        Do not include tools, commands, memory slots or extra fields.
+
+        The amp and cabinet keys below are exact THR names. Their values are tonal references only.
+        Use an amp key for changes.amp.model and a cabinet key as the string changes.cabinet.
+        For example, {"amp":{"model":"Classic Lead"},"cabinet":"British 4×12"} is a valid changes object.
+        Each effect maps its model names to the available knob names.
+
+        THR-II catalog
+        \(catalog)
+        """
+        let messages=[
+            ["role":"developer","content":instructions],
+            ["role":"user","content":input]
+        ]
+        return try JSONSerialization.data(withJSONObject:[
+            "model":model,"store":false,"stream":true,"input":messages])
+    }
+}
+
 struct ToneStream {
     var text=""
     mutating func receive(_ line:String) throws -> String? {
@@ -243,39 +278,28 @@ final class ChatGPT {
 
             // Recheck access immediately before generation. A removed model must
             // never cause a silent request to another model.
-            guard let input=args["input"] as? String,input.utf8.count<=24000,
+            guard let input=args["input"] as? String,
+                  let gear=args["catalog"] as? String,!gear.isEmpty,
+                  input.utf8.count+gear.utf8.count<=24000,
                   let selection=args["model"] as? String else {throw DesignerError.invalid}
             var response:ChatObject=["models":models.choices]
             guard let model=models.resolve(selection) else {return response}
             try Task.checkCancellation()
-            response["result"]=try await generate(input,model:model,token:token)
+            let body=try TonePrompt.body(model:model,catalog:gear,input:input)
+            response["result"]=try await generate(body,token:token)
             return response
         default:throw DesignerError.invalid
         }
         try store.save()
         return store.display()
     }
-    private func generate(_ input:String,model:String,token:String) async throws -> String {
-        let instructions="""
-        You design sounds on a Yamaha THR-II. Return one JSON object only, no markdown.
-        Input includes the user's request, guitar and pickup, base tone and the catalog.
-        Approximate the requested song, player or mood without claiming to have listened to audio.
-        Return {"name":"short tone title","reason":"brief \(localized("Korean","English")) explanation with playing tip","changes":{...}}.
-        changes uses exactly the same block keys and object shapes as base. Include only changed blocks.
-        Within a block leave unchanged knobs out. Use exact model names in catalog. Amp models are the catalog.amp keys, not their descriptions. Cabinet is a string. For effects 'enabled' is boolean.
-        When changing effect model give all knobs for that model. Use knob numbers 0 to 10 in tenths
-        except Thresh in dB (-96 to 0). For a new sound choose a matching amp, cabinet and tasteful FX.
-        For refinements respect requests to leave blocks unchanged. Keep Master and compressor Level moderate.
-        Never include tools, commands, memory slots or other fields. Name must fit 63 UTF-8 bytes.
-        """
+    private func generate(_ body:Data,token:String) async throws -> String {
         var req=URLRequest(url:URL(string:LoginAttempt.resource+"/responses")!,timeoutInterval:90)
         req.httpMethod="POST"
         req.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
         req.setValue("text/event-stream",forHTTPHeaderField:"Accept")
-        req.httpBody=try JSONSerialization.data(withJSONObject:[
-            "model":model,"instructions":instructions,"store":false,"stream":true,
-            "input":[["role":"user","content":input]]])
+        req.httpBody=body
         let (bytes,response)=try await session.bytes(for:req)
         defer {bytes.task.cancel()}
         try check(response)

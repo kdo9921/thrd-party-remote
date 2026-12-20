@@ -17,6 +17,7 @@ const korean=locale==='ko-KR'
     [{slug:'other',name:'Other model'}]
    ]
    window.used=[]
+   window.gearCatalogs=[]
    window.profile={accounts:[],current:-1,enabled:false}
    window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
     switch(arg.action){
@@ -41,6 +42,7 @@ const korean=locale==='ko-KR'
       const models=structuredClone(catalogs[arg.index])
       if(arg.model&&!models.some(m=>m.slug===arg.model))return {models}
       used.push(arg.model)
+      gearCatalogs.push(arg.catalog)
       window.request=JSON.parse(arg.input)
       if(window.hold)await new Promise(r=>window.finish=r)
       return {models,result:JSON.stringify(window.result)}
@@ -85,6 +87,19 @@ const korean=locale==='ko-KR'
   await page.waitForSelector('[data-act=aiApply]')
   assert.equal(await page.locator('[data-act=aiApply]').innerText(),korean?'적용':'Apply')
   assert.deepEqual(await page.evaluate(()=>used),[''])
+  const fixed=await page.evaluate(()=>gearCatalogs[0])
+  const gear=JSON.parse(fixed)
+  assert.equal(Object.keys(gear.amp).length,24)
+  assert.equal(Object.keys(gear.cabinet).length,17)
+  assert.equal(gear.amp['Classic Lead'],'Marshall 1959SLP · 100 W')
+  assert.equal(gear.cabinet['British 4×12'],'Marshall 1960A')
+  assert.equal(gear.cabinet['Yamaha 2×12'],'Yamaha F100-212')
+  assert.equal(gear.cabinet.Bypass,'Cabinet off')
+  assert.ok(await page.evaluate(()=>cabs.every(([name,ref])=>JSON.parse(gearCatalogs[0]).cabinet[name]===ref)))
+  assert.deepEqual(gear.delay['Digital Delay'],['Time','Feedback','Bass','Treble','Mix'])
+  assert.deepEqual(await page.evaluate(()=>Object.keys(request)),['responseLanguage','guitar','pickup','base','previousRequest','request'])
+  assert.equal(await page.evaluate(()=>request.responseLanguage),korean?'Korean':'English')
+  assert.ok(!fixed.includes('Secret name')&&!fixed.includes('Strat')&&!fixed.includes('블루스'))
   await picker.selectOption('beta')
   await page.screenshot({path:'build/ai-suggestion.png'})
   assert.ok(await page.evaluate(()=>request.guitar==='Strat'&&request.pickup==='Neck'&&!json(request).includes('Secret name')&&
@@ -97,6 +112,8 @@ const korean=locale==='ko-KR'
   await send('고음만 줄여줘',{...sample,changes:{amp:{Treble:2.1}}})
   await page.waitForSelector('[data-act=aiApply]')
   assert.deepEqual(await page.evaluate(()=>used),['','beta'])
+  assert.equal(await page.evaluate(()=>gearCatalogs[1]),fixed)
+  assert.equal(await page.evaluate(()=>request.base.cabinet),'American 2×12')
   assert.ok(await page.evaluate(()=>request.base.amp.Gain===4.2&&request.previousRequest==='블루스'))
   await click('aiApply')
   assert.ok(await page.evaluate(()=>side===0&&other===null&&writes.length===2&&writes[1]['Amp.Treble']===.21))
@@ -110,7 +127,7 @@ const korean=locale==='ko-KR'
   await click('B')
   assert.equal(await page.evaluate(()=>json(tone)),original)
   await click('designer')
-  for(const changes of [{amp:{Gain:11}},{amp:{model:'Unknown'}},{cabinet:-1},{reverb:{enabled:1}},{assign:1},{amp:{Master:'1'}}]){
+  for(const changes of [{amp:{Gain:11}},{amp:{model:'Unknown'}},{cabinet:-1},{cabinet:'Marshall 1960A'},{reverb:{enabled:1}},{assign:1},{amp:{Master:'1'}}]){
    await send('test',{...sample,changes})
    await page.waitForSelector('.ai-message:not(:empty)')
    assert.equal(await page.locator('[data-act=aiApply]').count(),0)

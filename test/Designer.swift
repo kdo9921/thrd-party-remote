@@ -18,6 +18,21 @@ import CryptoKit
         precondition(models.resolve("hidden")==nil && models.resolve("removed")==nil)
         precondition(ToneModels([:]).resolve("")==nil)
         print("PASS account model order, automatic and manual selection, unavailable models")
+        func messages(_ input:String) throws -> [[String:String]] {
+            let catalog=#"{"cabinet":{"British 4×12":"Marshall 1960A"}}"#
+            let data=try TonePrompt.body(model:"first",catalog:catalog,input:input)
+            let body=try JSONSerialization.jsonObject(with:data) as! ChatObject
+            precondition(body["model"] as? String=="first" && body["instructions"]==nil)
+            precondition(body["store"] as? Bool==false && body["stream"] as? Bool==true)
+            let rows=body["input"] as! [[String:String]]
+            precondition(rows.map{$0["role"]}==["developer","user"])
+            precondition(rows[0]["content"]!.hasSuffix(catalog) && rows[1]["content"]==input)
+            return rows
+        }
+        let first=try messages(#"{"responseLanguage":"Korean","request":"클린"}"#)
+        let second=try messages(#"{"responseLanguage":"English","request":"Lead"}"#)
+        precondition(first[0]==second[0] && first[1] != second[1])
+        print("PASS stable developer prefix and separate user input")
         let attempt=LoginAttempt()
         let address="http://127.0.0.1:3000/auth/callback"
         let ignored=try attempt.callback("/auth/callback?code=bad&state=other",redirect:address,client:"one")
