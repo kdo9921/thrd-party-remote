@@ -1,10 +1,12 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
+const locale=process.env.THR_TEST_LOCALE||'ko-KR'
+const korean=locale==='ko-KR'
 ;(async()=>{
  const browser=await chromium.launch()
  try{
-  const page=await browser.newPage({viewport:{width:960,height:618}})
+  const page=await browser.newPage({locale,viewport:{width:960,height:618}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e))
   page.setDefaultTimeout(3500)
@@ -64,7 +66,7 @@ const {pathToFileURL}=require('node:url')
   await page.fill('#ai-pickup','Neck')
   await send('블루스',sample)
   await page.waitForSelector('[data-act=aiApply]')
-  assert.equal(await page.locator('[data-act=aiApply]').innerText(),'적용')
+  assert.equal(await page.locator('[data-act=aiApply]').innerText(),korean?'적용':'Apply')
   await page.screenshot({path:'build/ai-suggestion.png'})
   assert.ok(await page.evaluate(()=>request.guitar==='Strat'&&request.pickup==='Neck'&&!json(request).includes('Secret name')&&
     !writes.length&&modal.scrollWidth===modal.clientWidth&&modal.scrollHeight===modal.clientHeight))

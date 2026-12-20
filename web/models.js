@@ -62,7 +62,7 @@ const asset=(i,live)=>['noiseGate','RedComp',live.Amp,'speakerSimulator',live.FX
 function keys(i,id){
  if(i===2)return ampKnobs
  if(i===3)return ['SpkSimType']
- if(!Object.hasOwn(effects[i],id))throw Error('지원하지 않는 이펙트 모델입니다.')
+ if(!Object.hasOwn(effects[i],id))throw Error(ui.unknownEffect)
  return [...effects[i][id].slice(1),'@enabled']
 }
 function liveKey(i,k){
@@ -76,7 +76,7 @@ function fromDevice(live){
    const id=asset(i,live), obj=tone[g]={'@asset':id}
    for(const k of keys(i,id)){
      const n=live[liveKey(i,k)]
-     if(!Number.isFinite(n))throw Error('THR 파라미터가 누락되었습니다.')
+     if(!Number.isFinite(n))throw Error(ui.missingParameter)
      obj[k]=k==='@enabled'?!!n:n
    }
  })
@@ -93,7 +93,7 @@ function fields(p){
 }
 const model=p=>amps.find(a=>a.id===p.data.tone[groups[2]]['@asset'])
 function validate(p){
- const fail=()=>{throw Error('THR-II 기타용 .thrl6p 프리셋을 확인하세요.')}
+ const fail=()=>{throw Error(ui.invalidPreset)}
  if(p?.schema!=='L6Preset'||typeof p.data?.meta?.name!=='string'||!p.data.tone||!model(p))fail()
  groups.forEach((g,i)=>{
    const obj=p.data.tone[g]

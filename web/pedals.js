@@ -59,9 +59,9 @@ function trimFor(type,id){
 function pedal(s){
  const id=group(s)['@asset'],[name,...controls]=effects[s][id],on=enabled(s)
  const type=pedalDesigns[id]
- const foot=`<button class="foot" data-act="toggle${s}" aria-label="${name} 풋스위치" aria-pressed="${on}" title="풋스위치"><b></b></button>`
+ const foot=`<button class="foot" data-act="toggle${s}" aria-label="${name} ${ui.foot}" aria-pressed="${on}" title="${ui.foot}"><b></b></button>`
  const bank=type==='space'?['left','right'].map((act,i)=>{
-  const label=i?'다음 리버브':'이전 리버브'
+  const label=i?ui.nextReverb:ui.previousReverb
   return `<button class="foot bankFoot ${act}" data-act="${act}" aria-label="${label}" title="${label}"><b></b></button>`
  }).join(''):''
  return `<article class="fx ${type} ${id} ${on?'lit':''}">

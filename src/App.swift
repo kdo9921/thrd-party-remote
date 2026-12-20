@@ -21,6 +21,9 @@ import UniformTypeIdentifiers
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
         config.userContentController.addScriptMessageHandler(self,contentWorld:.page,name:"studio")
+        let language = WKUserScript(source:"window.thrLanguage = '\(AppLanguage.code)'",
+                                    injectionTime:.atDocumentStart,forMainFrameOnly:true)
+        config.userContentController.addUserScript(language)
         let frame = NSScreen.main?.visibleFrame.size ?? NSSize(width:1350,height:850)
         let size = NSSize(width:min(1350,frame.width*0.96),height:min(856,frame.height-54))
         window = NSWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
@@ -37,9 +40,23 @@ import UniformTypeIdentifiers
         window.contentView = view
         let menu = NSMenu()
         for (name,items) in [
-            (appName,[(appName+" 정보","showAbout:",""),(appName+" 종료","terminate:","q")]),
-            ("편집",[("실행 취소","undo:","z"),("다시 실행","redo:","Z"),("잘라내기","cut:","x"),("복사","copy:","c"),("붙여넣기","paste:","v"),("모두 선택","selectAll:","a")]),
-            ("윈도우",[("최소화","performMiniaturize:","m"),("닫기","performClose:","w")])] {
+            (appName,[
+                (localized(appName+" 정보","About "+appName),"showAbout:",""),
+                (localized(appName+" 종료","Quit "+appName),"terminate:","q")
+            ]),
+            (localized("편집","Edit"),[
+                (localized("실행 취소","Undo"),"undo:","z"),
+                (localized("다시 실행","Redo"),"redo:","Z"),
+                (localized("잘라내기","Cut"),"cut:","x"),
+                (localized("복사","Copy"),"copy:","c"),
+                (localized("붙여넣기","Paste"),"paste:","v"),
+                (localized("모두 선택","Select All"),"selectAll:","a")
+            ]),
+            (localized("윈도우","Window"),[
+                (localized("최소화","Minimize"),"performMiniaturize:","m"),
+                (localized("닫기","Close"),"performClose:","w")
+            ])
+        ] {
             let sub = NSMenu(title:name)
             let item = NSMenuItem()
             menu.addItem(item)
@@ -55,7 +72,7 @@ import UniformTypeIdentifiers
     @objc private func showAbout(_ sender:Any?) {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
-        let tagline = NSAttributedString(string:"프리셋을 고르는 게 불편해서 손보다가\n다른 기능도 하나둘 고쳐 봤습니다.",attributes:[
+        let tagline = NSAttributedString(string:localized("프리셋을 고르는 게 불편해서 손보다가\n다른 기능도 하나둘 고쳐 봤습니다.","I wanted an easier way to pick presets.\nAlong the way, I tweaked a few other things too."),attributes:[
             .font:NSFont.systemFont(ofSize:12), .paragraphStyle:paragraph
         ])
         NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName,.credits:tagline])
@@ -65,9 +82,9 @@ import UniformTypeIdentifiers
         if writing {return false}
         if !dirty { return true }
         let alert = NSAlert()
-        alert.messageText = "저장하지 않은 변경 사항이 있습니다."
-        alert.addButton(withTitle:"돌아가기")
-        alert.addButton(withTitle:"저장하지 않고 종료")
+        alert.messageText = localized("저장하지 않은 변경 사항이 있습니다.","You have unsaved changes.")
+        alert.addButton(withTitle:localized("돌아가기","Go Back"))
+        alert.addButton(withTitle:localized("저장하지 않고 종료","Quit Without Saving"))
         return alert.runModal() == .alertSecondButtonReturn
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -80,7 +97,7 @@ import UniformTypeIdentifiers
 
     func userContentController(_ controller:WKUserContentController, didReceive message:WKScriptMessage, replyHandler reply:@escaping (Any?,String?)->Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.standardizedFileURL == Bundle.main.resourceURL?.appendingPathComponent("web/index.html").standardizedFileURL,
-              let args = message.body as? [String:Any], let action = args["action"] as? String else {reply(nil,"요청 오류");return}
+              let args = message.body as? [String:Any], let action = args["action"] as? String else {reply(nil,localized("요청 오류","Invalid request."));return}
         let file = storage.appendingPathComponent("library.json")
         switch action {
         case "aiStatus","aiLogin","aiSelect","aiWelcome","aiLogout","aiCancel","aiGenerate","aiUsage":
@@ -92,12 +109,12 @@ import UniformTypeIdentifiers
                 guard result == .OK, let url = panel.url else {reply(false,nil);return}
                 do {
                     guard ["thrl6p"].contains(url.pathExtension.lowercased()),
-                          (try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0) < 1_000_000 else {reply(nil,"1MB 이하의 THRL6P 파일을 선택하세요.");return}
+                          (try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0) < 1_000_000 else {reply(nil,localized("1MB 이하의 THRL6P 파일을 선택하세요.","Choose a THRL6P file smaller than 1 MB."));return}
                     reply(try String(contentsOf:url,encoding:.utf8),nil)
                 } catch {reply(nil,error.localizedDescription)}
             }
         case "export":
-            guard let text = args["data"] as? String else {reply(nil,"파일 오류");return}
+            guard let text = args["data"] as? String else {reply(nil,localized("파일 오류","Invalid file."));return}
             let panel = NSSavePanel()
             panel.allowedContentTypes=[UTType(filenameExtension:"thrl6p") ?? .data]
             panel.nameFieldStringValue = (args["name"] as? String ?? "Tone").replacingOccurrences(of:"/",with:"-")+".thrl6p"
@@ -116,7 +133,7 @@ import UniformTypeIdentifiers
                 reply(["factory":factory,"local":local,"favorites":favorites],nil)
             }catch{reply(nil,error.localizedDescription)}
         case "favorites":
-            guard let keys=args["keys"] as? [String] else {reply(nil,"즐겨찾기 저장 오류");return}
+            guard let keys=args["keys"] as? [String] else {reply(nil,localized("즐겨찾기 저장 오류","Could not save favorites."));return}
             UserDefaults.standard.set(keys,forKey:"favoritePresets")
             reply(true,nil)
         case "save":
@@ -128,7 +145,7 @@ import UniformTypeIdentifiers
             }catch{reply(nil,error.localizedDescription)}
         case "read","adjust","status","memories","recall","assign","outputs","setOutput":
             let write=["adjust","recall","assign"].contains(action)
-            guard !writing else {reply(nil,"적용 중입니다.");return}
+            guard !writing else {reply(nil,localized("적용 중입니다.","Applying changes."));return}
             if write {writing=true}
             let directory=storage.appendingPathComponent("Memory Backups")
             io.async { [self] in
@@ -168,11 +185,11 @@ import UniformTypeIdentifiers
                 }catch{
                     DispatchQueue.main.async {
                         if write {self.writing=false}
-                        reply(nil,(error as? LinkError)?.rawValue ?? error.localizedDescription)
+                        reply(nil,(error as? LinkError)?.message ?? error.localizedDescription)
                     }
                 }
             }
-        default: reply(nil,"지원하지 않는 요청입니다.")
+        default: reply(nil,localized("지원하지 않는 요청입니다.","Unsupported request."))
         }
     }
     private let chat = ChatGPT()

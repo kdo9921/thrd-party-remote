@@ -3,18 +3,46 @@ import CryptoKit
 import Network
 import Security
 
-enum DesignerError: String, Error {
-    case auth = "ChatGPT 인증을 확인하지 못했습니다. 다시 로그인해 주세요."
-    case denied = "로그인이 취소되었거나 ChatGPT 플랜 사용이 허용되지 않았습니다."
-    case callback = "로그인 연결에 실패했습니다. 기본 브라우저에서 다시 시도하세요."
-    case timeout = "로그인 시간이 지났습니다. 다시 시도하세요."
-    case storage = "키체인에 접근하지 못했습니다. 이 앱의 키체인 접근을 확인하세요."
-    case plan = "이 계정에서 ChatGPT 플랜 사용을 승인해야 합니다. 플랜 및 워크스페이스 권한을 확인하세요."
-    case limit = "사용 한도에 도달했거나 요청이 많습니다. 사용량을 확인한 뒤 다시 시도하세요."
-    case service = "ChatGPT 요청을 완료하지 못했습니다. 연결과 모델을 확인하고 다시 시도하세요."
-    case invalid = "완전한 톤을 받지 못했습니다. 요청을 조금 바꿔 다시 시도하세요."
-    case busy = "이전 요청이 끝난 후 다시 시도하세요."
-    case cancelled = "요청을 취소했습니다."
+enum DesignerError: Error {
+    case auth, denied, callback, timeout, storage, plan, limit, service, invalid, busy, cancelled
+
+    var message: String {
+        switch self {
+        case .auth:
+            return localized("ChatGPT 인증을 확인하지 못했습니다. 다시 로그인해 주세요.",
+                             "Could not verify your ChatGPT sign-in. Sign in again.")
+        case .denied:
+            return localized("로그인이 취소되었거나 ChatGPT 플랜 사용이 허용되지 않았습니다.",
+                             "Sign-in was canceled or access to your ChatGPT plan was denied.")
+        case .callback:
+            return localized("로그인 연결에 실패했습니다. 기본 브라우저에서 다시 시도하세요.",
+                             "Could not connect for sign-in. Try again in your default browser.")
+        case .timeout:
+            return localized("로그인 시간이 지났습니다. 다시 시도하세요.",
+                             "Sign-in timed out. Try again.")
+        case .storage:
+            return localized("키체인에 접근하지 못했습니다. 이 앱의 키체인 접근을 확인하세요.",
+                             "Could not access Keychain. Check Keychain access for this app.")
+        case .plan:
+            return localized("이 계정에서 ChatGPT 플랜 사용을 승인해야 합니다. 플랜 및 워크스페이스 권한을 확인하세요.",
+                             "Approve access to your ChatGPT plan. Check your plan and workspace permissions.")
+        case .limit:
+            return localized("사용 한도에 도달했거나 요청이 많습니다. 사용량을 확인한 뒤 다시 시도하세요.",
+                             "Usage or request limit reached. Check your usage and try again later.")
+        case .service:
+            return localized("ChatGPT 요청을 완료하지 못했습니다. 연결과 모델을 확인하고 다시 시도하세요.",
+                             "Could not complete the ChatGPT request. Check your connection and model, then try again.")
+        case .invalid:
+            return localized("완전한 톤을 받지 못했습니다. 요청을 조금 바꿔 다시 시도하세요.",
+                             "Received an incomplete tone. Try rephrasing your request.")
+        case .busy:
+            return localized("이전 요청이 끝난 후 다시 시도하세요.",
+                             "Wait for the previous request to finish.")
+        case .cancelled:
+            return localized("요청을 취소했습니다.",
+                             "Request canceled.")
+        }
+    }
 }
 
 typealias ChatObject = [String:Any]
@@ -176,7 +204,8 @@ final class BrowserLogin {
                     guard let grant=try attempt.callback(parts[1],redirect:"http://127.0.0.1:\(port)/auth/callback",client:client) else {c.cancel();return}
                     result = .success(grant)
                 } catch {result = .failure(error)}
-                let reply="HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\r\nTHR'd Party Remote로 돌아가 로그인 결과를 확인하세요. 이 창은 닫아도 됩니다."
+                let reply="HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\r\n" +
+                    localized("THR'd Party Remote로 돌아가 로그인 결과를 확인하세요. 이 창은 닫아도 됩니다.","Return to THR'd Party Remote to check your sign-in. You can close this window.")
                 c.send(content:Data(reply.utf8),completion:.contentProcessed{_ in c.cancel()})
                 self.finish(result)
             }

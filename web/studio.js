@@ -31,16 +31,16 @@ function toast(msg,bad=false){
 const error=e=>toast(e?.message||String(e),true)
 function connection(){
  const state=ready?'found':warning?'fault':connecting?'waiting':'offline'
- const label=ready?'연결됨':warning?(port?'다시 연결 중':readback?'연결 끊김':'연결 안 됨'):connecting?'연결 중':'연결 안 됨'
+ const label=ready?ui.connected:warning?(port?ui.reconnecting:readback?ui.disconnected:ui.offline):connecting?ui.connecting:ui.offline
  return button('usb',label,icon('Usb',16)+'<span>'+(port?'THR30II':'USB')+'</span><i></i>'+label,state)
 }
 function header(){
  $('header').innerHTML=`<div class="brand"><strong>THR</strong><em>'d Party</em> <span>Remote</span></div>
- <div class="rack">${ib('prev','이전 프리셋','ChevronLeft')}${button('presets','프리셋 라이브러리',icon('Library')+'<b>'+esc(tone.data.meta.name)+(dirty()?' *':'')+'</b>'+icon('ChevronDown',15),'preset')}${ib('next','다음 프리셋','ChevronRight')}</div>
+ <div class="rack">${ib('prev',ui.previousPreset,'ChevronLeft')}${button('presets',ui.library,icon('Library')+'<b>'+esc(tone.data.meta.name)+(dirty()?' *':'')+'</b>'+icon('ChevronDown',15),'preset')}${ib('next',ui.nextPreset,'ChevronRight')}</div>
  ${memoryBar()}
- <div class="tools">${ib('save','내 프리셋에 저장','Save')}${ib('export','THR Remote 파일로 내보내기','Download')}<em></em>
- ${ib('undo','실행 취소','Undo2','',!undo.length)}${ib('redo','다시 실행','Redo2','',!redo.length)}<em></em>
- <div class="compare">${button('A','A 버전','A',!side?'on':'')}${ib('copy','현재 버전을 반대쪽으로 복사','ArrowRight','direction '+(side?'flip':''))}${button('B','B 버전','B',side?'on':'')}</div>
+ <div class="tools">${ib('save',ui.savePreset,'Save')}${ib('export',ui.export,'Download')}<em></em>
+ ${ib('undo',ui.undo,'Undo2','',!undo.length)}${ib('redo',ui.redo,'Redo2','',!redo.length)}<em></em>
+ <div class="compare">${button('A',ui.versionA,'A',!side?'on':'')}${ib('copy',ui.copyTone,'ArrowRight','direction '+(side?'flip':''))}${button('B',ui.versionB,'B',side?'on':'')}</div>
  ${button('designer','AI Tone Designer',svg('<path d="M9 4Q9 12 1 13Q9 14 9 22Q10 14 18 13Q10 12 9 4ZM18 1v8m-4-4h8"/>',17)+'<span>AI</span>','designer-open')}</div>
  <div class="device">${connection()}</div>`
  outputs.mount($('header'))
@@ -48,7 +48,7 @@ function header(){
 function footer(){
  $('footer').innerHTML=pages.map((name,i)=>`<div class="block ${i===screen?'selected':''} ${enabled(i)?'lit':''}">
  ${button('page'+i,name,svg(marks[i],32,'0 0 32 24')+'<span>'+name+'</span><small>'+title(i)+'</small>')}
- ${i!==2&&i!==3?button('toggle'+i,name+' 켜기 / 끄기','<i></i>','lamp'):'<i></i>'}</div>`).join('')
+ ${i!==2&&i!==3?button('toggle'+i,name+ui.toggle,'<i></i>','lamp'):'<i></i>'}</div>`).join('')
 }
 function render(){
  header();footer();highlight()
@@ -56,15 +56,15 @@ function render(){
  let picker='',hero=''
  if(s===2){
   picker=`<div class="banks">${banks.map((b,i)=>button('bank'+i,b,b,a.bank===b?'active':'')).join('')}</div>
-   <div class="chooser">${ib('left','이전 앰프','ChevronLeft')}${button('amps','앰프 모델 선택',a.channel+icon('ChevronDown',15))}${ib('right','다음 앰프','ChevronRight')}</div>
+   <div class="chooser">${ib('left',ui.previousAmp,'ChevronLeft')}${button('amps',ui.chooseAmp,a.channel+icon('ChevronDown',15))}${ib('right',ui.nextAmp,'ChevronRight')}</div>
    <div class="reference"><small>INSPIRED BY</small>${a.ref}</div>`
   hero=amplifier(a)
  }else if(s===3){
-  picker=`<div class="banks">${button('cabs','캐비닛 목록','Cabinet '+icon('ChevronDown',14))}</div><div class="chooser">${ib('left','이전 캐비닛','ChevronLeft')}${button('cabs','캐비닛 선택',title(3))}${ib('right','다음 캐비닛','ChevronRight')}</div><div class="reference"><small>REFERENCE</small>${cabs[cab()][1]}</div>`
+  picker=`<div class="banks">${button('cabs',ui.cabinets,'Cabinet '+icon('ChevronDown',14))}</div><div class="chooser">${ib('left',ui.previousCab,'ChevronLeft')}${button('cabs',ui.chooseCab,title(3))}${ib('right',ui.nextCab,'ChevronRight')}</div><div class="reference"><small>REFERENCE</small>${cabs[cab()][1]}</div>`
   hero=`<section class="cabview"><div class="rig"><div class="pair">${amplifier(a,true)}${speaker(cab())}</div></div><div class="cablist">${cabButtons()}</div></section>`
  }else{
   const options=Object.keys(effects[s])
-  picker=`<div class="banks">${button('toggle'+s,'이펙트 켜기 / 끄기',icon('Power',15)+(enabled(s)?'Enabled':'Bypass'),enabled(s)?'active':'')}</div><div class="chooser">${options.length>1?ib('left','이전 모델','ChevronLeft'):''}<span>${title(s)}</span>${options.length>1?ib('right','다음 모델','ChevronRight'):''}</div>`
+  picker=`<div class="banks">${button('toggle'+s,ui.toggleEffect,icon('Power',15)+(enabled(s)?'Enabled':'Bypass'),enabled(s)?'active':'')}</div><div class="chooser">${options.length>1?ib('left',ui.previousModel,'ChevronLeft'):''}<span>${title(s)}</span>${options.length>1?ib('right',ui.nextModel,'ChevronRight'):''}</div>`
   hero=pedal(s)+`<div class="choices">${options.length>1?options.map((id,i)=>button('fx'+i,effects[s][id][0],effects[s][id][0],group(s)['@asset']===id?'active':'')).join(''):''}</div>`
  }
  $('main').innerHTML=`<div class="picker">${picker}</div><div class="stage">${hero}</div>`
@@ -115,7 +115,7 @@ function amplifier(a,preview=false){
  <div class="head"><div class="trim"><div class="grille">${fascia(a)}</div>
  <div class="face">${screws()}${power}<div class="knobs">${knobs}</div>${inputs}</div></div>${corners}</div>
  <div class="feet"></div>`
- if(preview)return button('ampHead',a.bank+' '+a.channel+' · 앰프 열기',head,style)
+ if(preview)return button('ampHead',a.bank+' '+a.channel+ui.openAmp,head,style)
  return `<section class="${style}">${head}${speaker(cab())}</section>`
 }
 const labels={Drive:'Gain',Mid:'Middle','@wetDry':'Mix',PreDelay:'Pre Delay',Pre:'Pre Delay',Thresh:'Threshold',Freq:'Rate'}
@@ -144,7 +144,7 @@ const modal=$('dialog')
 function show(title,html,cls=''){
  $('#notice').className=''
  modal.className=cls
- modal.innerHTML='<h2>'+title+ib('close','닫기','X')+'</h2>'+html
+ modal.innerHTML='<h2>'+title+ib('close',ui.close,'X')+'</h2>'+html
  if(!modal.open)modal.showModal()
 }
 let favorites=new Set(),savingFavorites=false
@@ -156,9 +156,9 @@ function favoriteKey(id,p){
 function banksOfPresets(){
  const sources=[
   ['factory','Yamaha',factory],
-  ['artist','아티스트',artist],
-  ['sheet','커뮤니티',sheet,sheetRows],
-  ['local','사용자',local]
+  ['artist',ui.artists,artist],
+  ['sheet',ui.community,sheet,sheetRows],
+  ['local',ui.user,local]
  ]
  const starred=[],details=[]
  for(const [id,label,list,rows] of sources){
@@ -169,7 +169,7 @@ function banksOfPresets(){
    details.push({key,label,note:rows?.[i][9]})
   })
  }
- return [...sources,['starred','즐겨찾기',starred,details]]
+ return [...sources,['starred',ui.favorites,starred,details]]
 }
 const artist=artistRows.map(decodePreset),sheet=sheetRows.map(decodePreset)
 let currentTab=0,memory=[],selectedSlot=-1
@@ -177,9 +177,9 @@ function memoryBar(){
  const slots=Array.from({length:5},(_,i)=>{
   const preset=memory[i],name=preset?.data.meta.name
   const selected=ready&&preset&&sameTone(tone,preset)&&(selectedSlot===i||selectedSlot<0&&tone.data.meta.name===name)
-  return button('recall'+i,'USER MEMORY '+(i+1)+(name?' · '+esc(name):' 불러오기'),i+1,selected?'active':'',!ready)
+  return button('recall'+i,'USER MEMORY '+(i+1)+(name?' · '+esc(name):ui.recall),i+1,selected?'active':'',!ready)
  })
- return '<div class="memory"><small>USER MEMORY</small>'+slots.join('')+button('assign','현재 톤을 본체에 할당','할당','assign',!ready)+'</div>'
+ return '<div class="memory"><small>USER MEMORY</small>'+slots.join('')+button('assign',ui.assignTone,ui.assign,'assign',!ready)+'</div>'
 }
 const allPresets={channel:0,family:0,query:''}
 let activeFilter=allPresets,browseFilter=allPresets
@@ -202,12 +202,12 @@ function presetGroups(tab,filter){
  return {found,inChannel,visible}
 }
 const effectIndicators=[
- [0,'GATE','게이트'],[1,'COMP','컴프레서'],[4,'MOD','모듈레이션'],[5,'DLY','딜레이'],[6,'REV','리버브']
+ [0,'GATE',ui.gate],[1,'COMP',ui.compressor],[4,'MOD',ui.modulation],[5,'DLY',ui.delay],[6,'REV',ui.reverb]
 ]
 function presetEffects(p){
  const states=effectIndicators.map(([i,label,name])=>{
   const on=p.data.tone[groups[i]]['@enabled']
-  return {label,on,title:name+(on?' 켜짐':' 꺼짐')}
+  return {label,on,title:name+(on?ui.on:ui.off)}
  })
  const html=states.map(({label,on,title})=>`<i class="${on?'on':''}" title="${title}">${label}</i>`).join('')
  return {html:'<em class="effectStatus">'+html+'</em>',summary:states.map(s=>s.title).join(', ')}
@@ -215,19 +215,19 @@ function presetEffects(p){
 function library(tab=currentTab){
  const sections=banksOfPresets()
  browseFilter=tab===currentTab?activeFilter:allPresets
- show('프리셋',`<div class="tabs">${sections.map(([source,label,list],i)=>button('tab'+i,label,(source==='starred'?icon('Star',15):'')+label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
- <div class="search">${icon('Search')}<input type="search" placeholder="이름, 앰프 또는 캐비닛 검색">${button('open','파일 열기',icon('FolderOpen')+'파일 열기')}</div>
- <div class="catalog"><nav class="channels" aria-label="앰프 종류"></nav><section><nav class="families" aria-label="앰프 계열"></nav><div class="list"></div></section></div>`,'library')
+ show(ui.presets,`<div class="tabs">${sections.map(([source,label,list],i)=>button('tab'+i,label,(source==='starred'?icon('Star',15):'')+label+'<small>'+list.length+'</small>',i===tab?'active':'')).join('')}</div>
+ <div class="search">${icon('Search')}<input type="search" placeholder="${ui.search}">${button('open',ui.openFile,icon('FolderOpen')+ui.openFile)}</div>
+ <div class="catalog"><nav class="channels" aria-label="${ui.ampType}"></nav><section><nav class="families" aria-label="${ui.ampBank}"></nav><div class="list"></div></section></div>`,'library')
  const [id]=sections[tab]
  const isStarred=id==='starred'
- const empty=isStarred?'다른 탭에서 프리셋 옆의 별을 눌러 추가하세요.':'디스켓 버튼으로 현재 톤을 저장하면 여기에 표시됩니다.'
+ const empty=isStarred?ui.emptyFavorites:ui.emptyUser
  const input=$('.search input')
  input.value=browseFilter.query
  function choices(type,labels,groups,key){
-  return ['전체',...labels].map((label,i)=>{
+  return [ui.all,...labels].map((label,i)=>{
    const count=groups.reduce((sum,[a,items])=>sum+(!i||a[key]===label?items.length:0),0)
    const active=i===browseFilter[type]
-   return button(type+i,label+' '+count+'개',label+'<small>'+count+'</small>',active?'active':'',!count&&!active&&i!==0)
+   return button(type+i,label+' '+count+ui.countSuffix,label+'<small>'+count+'</small>',active?'active':'',!count&&!active&&i!==0)
   }).join('')
  }
  function filter(change){
@@ -239,7 +239,7 @@ function library(tab=currentTab){
    const heading=`<h3>${a.channel}${icon('ChevronRight',12)}<strong>${a.bank}</strong><small>${items.length}</small></h3>`
    const buttons=items.map(({p,i,name,cabinet,note,key})=>{
     const on=favorites.has(key)
-    const label=esc(name)+' 즐겨찾기 '+(on?'해제':'추가')
+    const label=ui.favorite(esc(name),on)
     const star=`<button class="star" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${label}" title="${label}">${icon('Star',17)}</button>`
     const fx=presetEffects(p)
     const preset=button(id+i,esc(name)+' · '+a.channel+' · '+a.bank+' · '+cabinet+' · '+fx.summary,
@@ -247,7 +247,7 @@ function library(tab=currentTab){
     return '<div class="presetRow">'+preset+star+'</div>'
    }).join('')
    return '<section>'+heading+buttons+'</section>'
-  }).join('')||'<p>'+(banksOfPresets()[tab][2].length?'검색 결과가 없습니다.':empty)+'</p>'
+  }).join('')||'<p>'+(banksOfPresets()[tab][2].length?ui.noResults:empty)+'</p>'
   $('.list').scrollTop=0
  }
  const listEl=$('.list')
@@ -292,7 +292,7 @@ function library(tab=currentTab){
  if(tab===currentTab)$('.list .active')?.scrollIntoView({block:'nearest'})
 }
 function memoryAction(fn){
- if(!ready)return error('본체를 연결하고 다시 시도하세요.')
+ if(!ready)return error(ui.connectFirst)
  epoch++
  return run(async()=>{
   try{await fn()}
@@ -312,27 +312,27 @@ function assignment(){
  return memoryAction(async()=>{
   memory=(await native('memories')).map(fromDevice)
   header()
-  show('본체에 할당',`<label>저장할 톤 이름<input maxlength="63" value="${esc(tone.data.meta.name)}"></label>
+  show(ui.assignMemory,`<label>${ui.toneName}<input maxlength="63" value="${esc(tone.data.meta.name)}"></label>
     <p>USER MEMORY</p><div class="list">${memory.map((p,i)=>{
      const n=esc(p.data.meta.name),a=model(p)
-     return button('slot'+i,(i+1)+'번 · '+n,'<strong>'+(i+1)+'</strong><b>'+n+'</b><small>'+a.bank+' '+a.channel+'</small>')
+     return button('slot'+i,(i+1)+ui.slotSeparator+n,'<strong>'+(i+1)+'</strong><b>'+n+'</b><small>'+a.bank+' '+a.channel+'</small>')
     }).join('')}</div>`,'slots')
  })
 }
 function chooseSlot(slot){
  if(!ready||!memory[slot]){
   modal.close()
-  return error('메모리를 다시 읽은 뒤 할당하세요.')
+  return error(ui.refreshMemory)
  }
  const name=$('dialog input').value.trim()
  if(!name||new TextEncoder().encode(name).length>63){
-  $('dialog p').textContent='이름은 1~63바이트까지 입력할 수 있습니다.'
+  $('dialog p').textContent=ui.nameLength
   $('dialog input').focus()
   return
  }
  const backup=memory[slot]
  const target=fields(tone)
- confirmBox(`본체 <b>${slot+1}번</b>의 “${esc(backup.data.meta.name)}”을<br>“${esc(name)}”으로 바꿀까요?<br><small>기존 톤은 Mac에 .thrl6p 파일로 백업합니다.</small>`,'덮어쓰기',()=>memoryAction(async()=>{
+ confirmBox(ui.overwriteMemory(slot+1,esc(backup.data.meta.name),esc(name)),ui.overwrite,()=>memoryAction(async()=>{
   await native('assign',{slot,name,target,backup:json(backup),confirmed:true})
   const saved=copy(tone)
   saved.data.meta.name=name
@@ -340,13 +340,13 @@ function chooseSlot(slot){
   selectedSlot=slot
   tone=copy(saved);origin=copy(saved)
   render()
-  toast('본체 '+(slot+1)+'번에 저장했습니다.')
+  toast(ui.assigned(slot+1))
  }))
 }
 let continuation
 function confirmBox(msg,label,fn){
  continuation=fn
- show(label,'<p>'+msg+'</p><div class="actions">'+button('close','취소','취소')+button('continue',label,label,'primary')+'</div>')
+ show(label,'<p>'+msg+'</p><div class="actions">'+button('close',ui.cancel,ui.cancel)+button('continue',label,label,'primary')+'</div>')
 }
 function loadPreset(p){
  origin=copy(p);tone=copy(p);undo=[];redo=[];other=null;side=0
@@ -419,7 +419,7 @@ function retry(delay=900){
 function interrupted(e){
  ready=false
  memory=[];selectedSlot=-1
- warning=String(e?.message||e||'연결을 확인하고 있습니다.')
+ warning=String(e?.message||e||ui.checking)
  header()
  retry()
 }
@@ -466,36 +466,36 @@ const actions={
  close:()=>modal.close(),continue:()=>{modal.close();return continuation()},
  presets:library,assign:assignment,ampHead:()=>dispatch('page2'),
  open:async()=>{modal.close();const text=await native('open');if(text)return selectPreset(validate(JSON.parse(text)))},
- export:async()=>{if(await native('export',{name:tone.data.meta.name,data:json(tone,null,2)}))toast('THR Remote 프리셋 파일로 내보냈습니다.')},
+ export:async()=>{if(await native('export',{name:tone.data.meta.name,data:json(tone,null,2)}))toast(ui.exported)},
  save:()=>{
-   show('내 프리셋에 저장','<input maxlength="63" value="'+esc(tone.data.meta.name)+'"><p>이 Mac에 복사본을 저장합니다. 기기의 사용자 메모리는 유지됩니다.</p><div class="actions">'+button('close','취소','취소')+button('store','저장','저장','primary')+'</div>')
+   show(ui.savePreset,'<input maxlength="63" value="'+esc(tone.data.meta.name)+'"><p>'+ui.saveNote+'</p><div class="actions">'+button('close',ui.cancel,ui.cancel)+button('store',ui.save,ui.save,'primary')+'</div>')
    $('input').select()
    $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)dispatch('store')}
  },
  store:async()=>{
    const name=$('input').value.trim()
-   if(!name||new TextEncoder().encode(name).length>63){$('dialog p').textContent='이름은 1~63바이트까지 입력할 수 있습니다.';return}
+   if(!name||new TextEncoder().encode(name).length>63){$('dialog p').textContent=ui.nameLength;return}
    const next=copy(tone);next.data.meta.name=name
    const save=async()=>{
      const list=[next,...local.filter(p=>p.data.meta.name!==name)]
      await native('save',{data:json(list)})
      local=list;currentTab=3;activeFilter=allPresets;tone=next;origin=copy(next);undo=[];redo=[];
-     toast('내 프리셋에 저장했습니다.');render()
+     toast(ui.saved);render()
    }
    modal.close()
-   if(local.some(p=>p.data.meta.name===name))confirmBox('Mac에 저장한 같은 이름의 프리셋을 교체할까요?','덮어쓰기',save)
+   if(local.some(p=>p.data.meta.name===name))confirmBox(ui.replacePreset,ui.overwrite,save)
    else return save()
  },
  prev:()=>step(-1),next:()=>step(1),
  undo:()=>{if(undo.length){redo.push(tone);tone=undo.pop();render();return send()}},
  redo:()=>{if(redo.length){undo.push(tone);tone=redo.pop();render();return send()}},
- copy:()=>{other=copy(tone);highlight();toast(side?'B → A 복사 완료':'A → B 복사 완료')},
+ copy:()=>{other=copy(tone);highlight();toast(side?ui.copiedToA:ui.copiedToB)},
  A:()=>swap(0),B:()=>swap(1),
  left:()=>cycle(-1),right:()=>cycle(1),
  amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.badge+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
- usb:()=>show('THR30II Wireless','<p>'+esc(ready?'연결됨 · 편집한 설정이 바로 반영됩니다.':warning||'THR30II를 USB로 연결하고 전원을 켜세요.')+'</p><div class="actions">'+button('read','현재 톤 읽기','현재 톤 읽기','primary')+'</div>'),
- read:()=>{if(pending())confirmBox('저장하지 않은 A/B 편집을 버리고 현재 앰프 설정을 읽을까요?','기기 읽기',read);else return read()}
+ usb:()=>show('THR30II Wireless','<p>'+esc(ready?ui.live:warning||ui.plugIn)+'</p><div class="actions">'+button('read',ui.readTone,ui.readTone,'primary')+'</div>'),
+ read:()=>{if(pending())confirmBox(ui.discardEdits,ui.readAmp,read);else return read()}
 }
 function swap(n){
  if(n===side)return
@@ -627,11 +627,11 @@ async function poll(){
   const was=port
   port=state!=='offline'
   if(!port){
-   if(was||ready||!warning)interrupted(was||ready?'USB 연결이 끊어졌습니다.':'THR30II를 USB로 연결하세요.')
+   if(was||ready||!warning)interrupted(was||ready?ui.lostUSB:ui.connectUSB)
    return
   }
   if(ready&&state!=='ready'){
-   interrupted('앰프의 현재 설정을 다시 확인합니다.')
+   interrupted(ui.checkingTone)
    return
   }
   if(ready)outputs.refresh()

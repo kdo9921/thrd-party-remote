@@ -8,6 +8,7 @@ app="$bundle/Contents"
 mkdir -p "$app/MacOS" "$app/Resources/web" build
 swiftc -module-cache-path "$PWD/build/cache" src/*.swift -o "$app/MacOS/$executable"
 cp web/* "$app/Resources/web/"
+cp -R locales/*.lproj "$app/Resources/"
 cp Info.plist "$app/"
 if [[ -f Studio.icns ]]; then cp Studio.icns "$app/Resources/"; fi
 codesign -fs - "$bundle"

@@ -1,19 +1,49 @@
 import Foundation
 import CoreMIDI
 
-enum LinkError: String, Error {
-    case output = "본체 출력 음량을 확인하지 못했습니다."
-    case disconnected = "THR30II USB MIDI를 찾을 수 없습니다."
-    case timeout = "앰프가 응답하지 않습니다. USB 연결과 앰프 전원을 확인하고 다시 읽어 주세요."
-    case firmware = "이 펌웨어의 USB MIDI 연결 방식을 지원하지 않습니다."
-    case session = "앰프가 USB MIDI 연결을 확인하지 않았습니다. 다른 편집기를 닫고 다시 읽어 주세요."
-    case symbols = "앰프에서 파라미터 목록을 읽지 못했습니다. USB를 다시 연결해 주세요."
-    case invalid = "현재 THR 톤의 형식이나 모델 정보를 확인할 수 없습니다."
-    case changed = "앰프에서 설정이 바뀌었습니다."
-    case stale = "본체 톤 또는 메모리가 바뀌었습니다. 다시 확인하고 할당하세요."
-    case unconfirmed = "저장 결과를 확인하지 못했습니다. 본체 메모리를 다시 확인하세요."
-    case rejected = "앰프가 설정 변경을 거부했습니다."
-    case mismatch = "기기 반영 결과가 달라 현재 톤을 다시 읽습니다."
+enum LinkError: Error {
+    case output, disconnected, timeout, firmware, session, symbols, invalid, changed, stale, unconfirmed, rejected, mismatch
+
+    var message: String {
+        switch self {
+        case .output:
+            return localized("본체 출력 음량을 확인하지 못했습니다.",
+                             "Could not read the output levels.")
+        case .disconnected:
+            return localized("THR30II USB MIDI를 찾을 수 없습니다.",
+                             "THR30II USB MIDI device not found.")
+        case .timeout:
+            return localized("앰프가 응답하지 않습니다. USB 연결과 앰프 전원을 확인하고 다시 읽어 주세요.",
+                             "No response from the amp. Check the USB cable and amp power, then read the tone again.")
+        case .firmware:
+            return localized("이 펌웨어의 USB MIDI 연결 방식을 지원하지 않습니다.",
+                             "This firmware uses an unsupported USB MIDI protocol.")
+        case .session:
+            return localized("앰프가 USB MIDI 연결을 확인하지 않았습니다. 다른 편집기를 닫고 다시 읽어 주세요.",
+                             "The amp did not confirm the USB MIDI connection. Close other editors and try again.")
+        case .symbols:
+            return localized("앰프에서 파라미터 목록을 읽지 못했습니다. USB를 다시 연결해 주세요.",
+                             "Could not read the parameter list. Reconnect the USB cable.")
+        case .invalid:
+            return localized("현재 THR 톤의 형식이나 모델 정보를 확인할 수 없습니다.",
+                             "Could not identify the current THR tone or amp model.")
+        case .changed:
+            return localized("앰프에서 설정이 바뀌었습니다.",
+                             "The settings changed on the amp.")
+        case .stale:
+            return localized("본체 톤 또는 메모리가 바뀌었습니다. 다시 확인하고 할당하세요.",
+                             "The tone or memory changed on the amp. Check the settings before assigning again.")
+        case .unconfirmed:
+            return localized("저장 결과를 확인하지 못했습니다. 본체 메모리를 다시 확인하세요.",
+                             "Could not confirm the save. Check the amp’s user memory.")
+        case .rejected:
+            return localized("앰프가 설정 변경을 거부했습니다.",
+                             "The amp rejected the change.")
+        case .mismatch:
+            return localized("기기 반영 결과가 달라 현재 톤을 다시 읽습니다.",
+                             "The amp settings differ. Reading the current tone again.")
+        }
+    }
 }
 
 extension Array where Element == UInt8 {

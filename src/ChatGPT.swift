@@ -108,7 +108,7 @@ final class ChatGPT {
             reply(true,nil)
             return
         }
-        guard pending==nil else {reply(nil,DesignerError.busy.rawValue);return}
+        guard pending==nil else {reply(nil,DesignerError.busy.message);return}
         pending=Task {
             defer {pending=nil;browser=nil}
             do {
@@ -118,7 +118,7 @@ final class ChatGPT {
                 reply(value,nil)
             }catch{
                 let failure=Task.isCancelled ? DesignerError.cancelled : (error as? DesignerError ?? .service)
-                reply(nil,failure.rawValue)
+                reply(nil,failure.message)
             }
         }
     }
@@ -200,7 +200,7 @@ final class ChatGPT {
             let revoked=await revoke(store.accounts[j])
             store.accounts[j].clear()
             try store.save()
-            return store.display(revoked ? "" : "Mac에서 로그아웃했습니다. 원격 해제는 확인되지 않았습니다. ChatGPT 설정에서 연결을 확인하세요.")
+            return store.display(revoked ? "" : localized("Mac에서 로그아웃했습니다. 원격 해제는 확인되지 않았습니다. ChatGPT 설정에서 연결을 확인하세요.","Signed out on this Mac. Check ChatGPT settings to confirm that access was revoked."))
         case "aiGenerate":
             guard let j=store.current,j==i,store.accounts[j].enabled else {throw DesignerError.plan}
             guard let input=args["input"] as? String,input.utf8.count<=24000 else {throw DesignerError.invalid}
@@ -228,7 +228,7 @@ final class ChatGPT {
         You design sounds on a Yamaha THR-II. Return one JSON object only, no markdown.
         Input includes the user's request, guitar and pickup, base tone and the catalog.
         Approximate the requested song, player or mood without claiming to have listened to audio.
-        Return {"name":"short tone title","reason":"brief Korean explanation with playing tip","changes":{...}}.
+        Return {"name":"short tone title","reason":"brief \(localized("Korean","English")) explanation with playing tip","changes":{...}}.
         changes uses exactly the same block keys and object shapes as base. Include only changed blocks.
         Within a block leave unchanged knobs out. Use exact model names in catalog. Amp models are the catalog.amp keys, not their descriptions. Cabinet is a string. For effects 'enabled' is boolean.
         When changing effect model give all knobs for that model. Use knob numbers 0 to 10 in tenths

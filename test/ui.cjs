@@ -1,10 +1,12 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright')
 const dir='/Applications/THR Remote.app/Contents/Resources/'
 const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.readFileSync(dir+f,'utf8')):[]
+const locale=process.env.THR_TEST_LOCALE||'ko-KR'
+const korean=locale==='ko-KR'
 ;(async()=>{
  const browser=await chromium.launch()
  try{
- const page=await browser.newPage({viewport:{width:1350,height:834}})
+ const page=await browser.newPage({locale,viewport:{width:1350,height:834}})
  page.setDefaultTimeout(2500)
  const errors=[]
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
@@ -244,7 +246,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  // Do not replay stale edits. Recover from hardware and retain the draft in undo.
  assert.ok(await page.evaluate(()=>!!document.querySelector('.device .fault')))
  assert.equal(await guitar.getAttribute('aria-disabled'),'true')
- assert.equal(await audio.getAttribute('aria-valuetext'),'음량 확인 불가')
+ assert.equal(await audio.getAttribute('aria-valuetext'),korean?'음량 확인 불가':'Volume unavailable')
  assert.equal(await audio.locator('b').textContent(),'—')
  const savedCount=await page.evaluate(()=>window.adjustCount)
  await page.evaluate(()=>{window.deviceTone={...fields(tone),name:'Hardware'}})
@@ -325,7 +327,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
  assert.ok(await page.evaluate(()=>artist.length===24&&sheet.length===191&&
   [...factory,...artist,...sheet].every(p=>sameTone(p,fromDevice(fields(p))))))
  await click('presets')
- assert.deepEqual(await page.evaluate(()=>all('.tabs button').map(b=>b.title)),['Yamaha','아티스트','커뮤니티','사용자','즐겨찾기'])
+ assert.deepEqual(await page.evaluate(()=>all('.tabs button').map(b=>b.title)),korean?['Yamaha','아티스트','커뮤니티','사용자','즐겨찾기']:['Yamaha','Artists','Community','My Presets','Favorites'])
  for(const [tab,count] of [[0,41],[1,24],[2,191],[3,0],[4,0]]){
   await click('tab'+tab)
   assert.equal(await page.locator('.list .pick').count(),count)
@@ -424,7 +426,7 @@ const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl
      if(document.title!==appName||$('.brand').textContent!==appName||!$('.brand').clientWidth)problems.push('app name')
      const deviceLabel=$('.device button')
      const originalLabel=deviceLabel.lastChild.nodeValue
-     deviceLabel.lastChild.nodeValue='다시 연결 중'
+     deviceLabel.lastChild.nodeValue=ui.reconnecting
      if($('header').scrollWidth>innerWidth||$('.brand').getBoundingClientRect().right>$('.rack').getBoundingClientRect().left||
         $('.device').getBoundingClientRect().right>innerWidth||$('.device button').scrollHeight>$('.device button').clientHeight)
        problems.push('header overflow')

@@ -26,7 +26,7 @@ function designerCatalog(){
  return result
 }
 function decodeDesign(raw,base){
- const fail=()=>{throw Error('지원하지 않는 모델이나 설정값이 포함돼 있어요. 다시 생성해 주세요.')}
+ const fail=()=>{throw Error(ui.badDesign)}
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
  let r
  try{r=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))}catch{fail()}
@@ -71,16 +71,18 @@ function decodeDesign(raw,base){
  }
  p.data.meta.name=r.name.trim()
  validate(p)
- if(sameTone(base,p))throw Error('기존 톤과 같은 설정입니다. 원하는 차이를 조금 더 설명해 주세요.')
+ if(sameTone(base,p))throw Error(ui.sameTone)
  return {p,reason:r.reason.trim()}
 }
 
 const designer=(()=>{
- const examples=['새벽에 어울리는 몽환적인 클린','80년대 록 발라드 기타 솔로','앰프는 그대로, 공간감만 넓게']
+ const examples=[ui.dreamy,ui.solo,ui.space]
  let account={accounts:[],current:-1},draft,base,lastRequest='',prompt='',guitar='',pickup='',busy='',message='',ticket=0
+ const canCancel=()=>busy==='Login'||busy==='Generate'
+ const busyLabel=()=>({Login:ui.signingIn,Generate:ui.generating,Logout:ui.signingOut})[busy]||ui.checkingAccount
  const visible=()=>modal.open&&modal.classList.contains('designer')
  const control=(key,text,cls='',disabled=false)=>button('ai'+key,text,text,cls,disabled)
- const link=()=>control('Usage','사용량 관리','ai-link')
+ const link=()=>control('Usage',ui.usage,'ai-link')
  const input=(id,label,placeholder,v)=>`<label>${label}<input id="${id}" maxlength="80" placeholder="${placeholder}" value="${esc(v)}"></label>`
  function preview(p){
   const data=describeTone(p)
@@ -93,35 +95,35 @@ const designer=(()=>{
     const value=data.amp[k]
     return `<div>${k}<b>${value.toFixed(1)}</b><i style="--level:${value*10}%"></i></div>`
    }).join('')}</div>
-   <div class="ai-effects">${effects.length?effects.map(s=>'<span>'+esc(s)+'</span>').join(''):'이펙트 꺼짐'}</div>
+   <div class="ai-effects">${effects.length?effects.map(s=>'<span>'+esc(s)+'</span>').join(''):ui.effectsOff}</div>
   </div>`
  }
  function draw(){
   const active=account.connected??account.enabled,readyAI=account.enabled,locked=!!busy
   const connection=`<div class="ai-account">
-   ${account.accounts.length?`<select aria-label="ChatGPT 계정" ${locked?'disabled':''}><option value="-1">다른 계정 추가</option>${account.accounts.map((a,i)=>`<option value="${i}" ${account.current===i?'selected':''}>${esc(a)}</option>`).join('')}</select>`:'<b>ChatGPT</b>'}
-   ${readyAI?'<span class="ai-plan">ChatGPT 플랜 사용 중</span>':''}
-   ${link()}${active?control('Logout','로그아웃','ai-link',locked):''}
+   ${account.accounts.length?`<select aria-label="${ui.account}" ${locked?'disabled':''}><option value="-1">${ui.addAccount}</option>${account.accounts.map((a,i)=>`<option value="${i}" ${account.current===i?'selected':''}>${esc(a)}</option>`).join('')}</select>`:'<b>ChatGPT</b>'}
+   ${readyAI?`<span class="ai-plan">${ui.plan}</span>`:''}
+   ${link()}${active?control('Logout',ui.logout,'ai-link',locked):''}
   </div>`
   const body=`${connection}
-   ${account.welcome?`<div class="ai-welcome">이제 톤을 만들 때 ChatGPT 플랜 사용량 또는 크레딧을 사용합니다. ChatGPT 설정에서 한도를 관리할 수 있어요.${control('Welcome','확인','primary',locked)}</div>`:''}
+   ${account.welcome?`<div class="ai-welcome">${ui.welcome}${control('Welcome',ui.ok,'primary',locked)}</div>`:''}
    <div class="ai-columns">
     <section>
-     <label for="ai-prompt">${draft?'어떤 부분을 바꿀까요?':'어떤 소리를 찾고 있나요?'}</label>
-     <textarea id="ai-prompt" maxlength="800" placeholder="${draft?'고음은 조금 줄이고 딜레이만 더 길게':'곡 이름과 구간, 분위기나 연주 스타일을 설명해 주세요.'}">${esc(prompt)}</textarea>
-     <div class="ai-inputs">${input('ai-guitar','기타','예: Stratocaster',guitar)}${input('ai-pickup','픽업','예: 넥 싱글 코일',pickup)}</div>
-     ${draft?`<div class="ai-last">최근 요청 · ${esc(lastRequest)}</div>`:`<div class="ai-examples">${examples.map((s,i)=>control('Example'+i,s,'',locked)).join('')}</div>`}
+     <label for="ai-prompt">${draft?ui.refine:ui.describe}</label>
+     <textarea id="ai-prompt" maxlength="800" placeholder="${draft?ui.followUp:ui.example}">${esc(prompt)}</textarea>
+     <div class="ai-inputs">${input('ai-guitar',ui.guitar,ui.guitarExample,guitar)}${input('ai-pickup',ui.pickup,ui.pickupExample,pickup)}</div>
+     ${draft?`<div class="ai-last">${ui.recent} · ${esc(lastRequest)}</div>`:`<div class="ai-examples">${examples.map((s,i)=>control('Example'+i,s,'',locked)).join('')}</div>`}
     </section>
     <section>${preview(draft?.p||base)}
-    ${draft?`<p class="ai-reason">${esc(draft.reason)}</p>`:'<p>현재 톤을 바탕으로 제안해요. 적용을 누르기 전까지 앰프 설정은 유지됩니다.</p>'}</section>
+    ${draft?`<p class="ai-reason">${esc(draft.reason)}</p>`:`<p>${ui.preview}</p>`}</section>
    </div>
-   <div role="status" class="ai-message">${esc(message||account.warning||'')}${message&&readyAI?control('Login','다시 로그인','ai-link',locked):''}</div>
+   <div role="status" class="ai-message">${esc(message||account.warning||'')}${message&&readyAI?control('Login',ui.loginAgain,'ai-link',locked):''}</div>
    <div class="ai-bottom">
-    <small>${readyAI?'입력 내용과 톤 설정을 OpenAI로 보냅니다.':'지원되는 ChatGPT 플랜과 사용 권한이 필요합니다.'}</small>
-    ${locked?`<span class="ai-wait">${busy}</span>${control('Cancel','취소','',!['로그인 중','톤 만드는 중'].includes(busy))}`:
+    <small>${readyAI?ui.privacy:ui.planRequired}</small>
+    ${locked?`<span class="ai-wait">${busyLabel()}</span>${control('Cancel',ui.cancel,'',!canCancel())}`:
      !readyAI?control('Login','Continue with ChatGPT','ai-login'):
-     (draft?control('Reset','처음부터'):'')+control('Generate',draft?'다시 만들기':'톤 만들기',draft?'':'primary',!prompt.trim()||account.welcome)+
-     (draft?control('Apply','적용','primary',account.welcome||sameTone(draft.p,tone)):'')}
+     (draft?control('Reset',ui.reset):'')+control('Generate',draft?ui.retry:ui.generate,draft?'':'primary',!prompt.trim()||account.welcome)+
+     (draft?control('Apply',ui.apply,'primary',account.welcome||sameTone(draft.p,tone)):'')}
    </div>`
   show('AI Tone Designer',body,'designer')
   const el=$('#ai-prompt')
@@ -145,7 +147,7 @@ const designer=(()=>{
  }
  function cancel(){
   ticket++
-  if(['톤 만드는 중','로그인 중'].includes(busy))native('aiCancel').catch(()=>{})
+  if(canCancel())native('aiCancel').catch(()=>{})
   busy=''
  }
  modal.addEventListener('close',()=>{if(!modal.open)cancel()})
@@ -169,7 +171,7 @@ const designer=(()=>{
   if(key==='Generate'&&(!account.enabled||!prompt.trim()||account.welcome))return
   const id=++ticket
   message=''
-  busy=({Login:'로그인 중',Generate:'톤 만드는 중',Logout:'로그아웃 중'})[key]||'계정 확인 중'
+  busy=key
   draw()
   try{
    if(key==='Generate'){
@@ -183,7 +185,7 @@ const designer=(()=>{
     if(id!==ticket||!visible())return
     if(key==='Logout'||(account.current!==-1&&updated.current!==account.current)){reset();guitar='';pickup=''}
     account=updated
-    if(key==='Login'&&!account.enabled)message='로그인했지만 ChatGPT 플랜 사용 권한이 없습니다.'
+    if(key==='Login'&&!account.enabled)message=ui.noPlan
    }
   }catch(e){if(id===ticket)message=e.message||String(e)}
   finally{if(id===ticket){busy='';if(visible())draw()}}

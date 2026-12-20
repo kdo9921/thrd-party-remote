@@ -252,7 +252,7 @@ const sheetRows=[
  ["Super Clean",0,12,[67,77,63,44,63],[35,66],[28,23],["Chorus",7,27,50,88,32],["Tape Echo",32,33,50,43,27],["Plate",50,50,50,28]],
  ["Classic Metal",3,0,[85,78,53,81,65],null,[65,20]],
  ["Top Gun Anthem Rock Tone",19,2,[83,97,61,25,48],null,[65,20],["Chorus",14,12,47,25,39],["Digital Delay",34,35,17,44,37],["Hall",21,41,53,14]],
- ["Appreciation Preset",16,3,[89,90,37,40,68],null,null,null,null,null,"에코·리버브 수치 없음"],
+ ["Appreciation Preset",16,3,[89,90,37,40,68],null,null,null,null,null,ui.missingLevels],
  ["Appreciation Preset 1",0,3,[65,50,30,40,88],[35,60],null,["Chorus",17,17,50,25,66],["Tape Echo",39,34,50,32,32],["Plate",15,30,75,22]],
  ["Appreciation Preset 2",16,3,[92,96,36,40,68],null,null,null,["Tape Echo",39,34,50,32,33],["Plate",15,30,70,30]],
  ["Appreciation Preset 3",10,1,[100,87,31,41,43],null,null,null,["Tape Echo",37,33,40,46,29],["Plate",15,30,75,22]],

@@ -4,10 +4,10 @@ const outputs=(()=>{
  const strip=document.createElement('div')
  strip.className='outputs'
  strip.setAttribute('role','group')
- strip.setAttribute('aria-label','본체 출력 음량')
+ strip.setAttribute('aria-label',ui.outputs)
  const channels=[
-  ['GuitarVolume','GUITAR','기타 전체 음량'],
-  ['AudioVolume','AUDIO','USB · AUX · Bluetooth 재생 음량']
+  ['GuitarVolume','GUITAR',ui.guitarVolume],
+  ['AudioVolume','AUDIO',ui.audioVolume]
  ]
  let levels={},sequence=0,reading=false,writing=false,move=null
  const pendingLevels=new Map()
@@ -21,7 +21,7 @@ const outputs=(()=>{
    knob.tabIndex=enabled?0:-1
    knob.setAttribute('aria-disabled',String(!enabled))
    knob.setAttribute('aria-valuenow',String(n/10))
-   knob.setAttribute('aria-valuetext',enabled?text:'음량 확인 불가')
+   knob.setAttribute('aria-valuetext',enabled?text:ui.unavailable)
    knob.querySelector('b').textContent=text
   }
  }
@@ -61,7 +61,7 @@ const outputs=(()=>{
   }catch{
    if(ready){
     clear()
-    toast('본체 음량을 다시 확인합니다.',true)
+    toast(ui.checkingVolume,true)
    }
   }finally{
    writing=false
@@ -86,7 +86,7 @@ const outputs=(()=>{
   knob.setAttribute('aria-label',label+' · '+help)
   knob.setAttribute('aria-valuemin','0')
   knob.setAttribute('aria-valuemax','10')
-  knob.title=help+' · 위아래 드래그 또는 방향키로 조절'
+  knob.title=help+ui.knobHelp
   knob.innerHTML=`<span>${label}</span><div><b></b></div>`
   strip.append(knob)
   knob.onkeydown=e=>{
