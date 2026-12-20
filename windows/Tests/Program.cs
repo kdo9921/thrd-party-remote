@@ -93,6 +93,13 @@ try
     lib.Handle("save", JsonSerializer.SerializeToElement(new {data="[]",removeFavorite="local:first"}));
     var initial = JsonSerializer.SerializeToElement(lib.Handle("init",default));
     Require(initial.GetProperty("local").GetString() == "[]" && initial.GetProperty("favorites").GetArrayLength() == 1);
+    var logos = dir.CreateSubdirectory("logos");
+    byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray();
+    File.WriteAllBytes(Path.Combine(logos.FullName, "demo.svg"), svg);
+    File.WriteAllBytes(Path.Combine(logos.FullName, "large.svg"), new byte[262145]);
+    File.WriteAllBytes(Path.Combine(logos.FullName, "skip.txt"), svg);
+    var images = JsonSerializer.SerializeToElement(lib.Handle("init",default)).GetProperty("customLogos");
+    Require(images.EnumerateObject().Count() == 1 && images.GetProperty("demo").GetBytesFromBase64().SequenceEqual(svg));
     lib.Backup(3, """{"schema":"L6Preset"}""");
     Require(dir.GetFiles("*.thrl6p", SearchOption.AllDirectories).Length == 1);
 }

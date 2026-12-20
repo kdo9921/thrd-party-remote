@@ -17,7 +17,7 @@ const korean=locale==='ko-KR'
  window.outputWrites=[]
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
- case 'init':return {customLabels:sessionStorage.customLabels,factory:location.hash==='#no-yamaha'?[]:factory,local:sessionStorage.library||'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
+ case 'init':return {customLabels:sessionStorage.customLabels,customLogos:JSON.parse(sessionStorage.logos||'{}'),factory:location.hash==='#no-yamaha'?[]:factory,local:sessionStorage.library||'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
  case 'favorites':sessionStorage.favorites=JSON.stringify(arg.keys);return true
  case 'outputs':return {...window.levels}
  case 'setOutput':{
@@ -707,6 +707,28 @@ const korean=locale==='ko-KR'
   assert.deepEqual(result,[pair,pair,['Clean',config==='{broken'?'British':'West'],['Lead','Cabinet bypass']])
  }
  console.log('PASS local badge text, fallback, both views and unchanged tone data')
+ await page.evaluate(()=>{
+  sessionStorage.customLabels=JSON.stringify({amp:{THR10_Lead:'Blue/Gold',THR10_Brit:'Blue/Gold'},cabinet:{'British 4x12':'Blue/Gold'}})
+  const logo=color=>btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 30" onload="parent.bad=true"><path fill="${color}" d="M0 0h100L50 30Z"/></svg>`)
+  sessionStorage.logos=JSON.stringify({'blue-gold':logo('gold'),'British 4x12':logo('white'),THR10_Brit:btoa('broken')})
+ })
+ await page.reload()
+ await page.waitForSelector('.device .found')
+ for(const view of [2,3]){
+  await page.evaluate(view=>{
+   screen=view;group(2)['@asset']='THR10_Lead';group(3).SpkSimType=0;render()
+  },view)
+  await page.waitForFunction(()=>all('.local-logo img').length===2)
+  assert.ok(await page.evaluate(()=>{
+   const [amp,cab]=all('.local-logo img')
+   return amp.complete&&cab.complete&&amp.naturalWidth&&amp.src!==cab.src&&amp.alt==='Blue/Gold'&&
+    !window.bad&&!$('.local-logo svg')&&!json(tone).includes('Blue/Gold')&&!json(designerCatalog()).includes('Blue/Gold')&&!window.adjustCount
+  }))
+ }
+ await page.evaluate(()=>{group(2)['@asset']='THR10_Brit';group(3).SpkSimType=16;render()})
+ await page.waitForFunction(()=>document.images.length===0)
+ assert.deepEqual(await page.evaluate(()=>[$('.grille .badge').textContent,$('.noCab').textContent]),['Blue/Gold','Cabinet bypass'])
+ console.log('PASS isolated local images, per-model override, malformed fallback, bypass')
  assert.equal(errors.length,0)
  console.log('PASS',factory.length,'factory presets, 24 artist settings, 191 community presets, effect status, favorites, channel and bank groups, filtered navigation, USER MEMORY recall and assignment, 24 amp designs, cabinet head previews, 12 pedal designs, compact five-knob layouts, tape controls, delay and decay displays, reverb navigation, footswitch, studio wall and pedal floor, 17 grounded cabinet settings, silent slow writes, repeat-only indicator, input lock, stepped drag and arrows, Shift precision, direct recall, undo/redo, A/B, models, bypass, save, import/export, automatic preset switching, Lead gate defaults, red/green recovery, no write replay, startup without Yamaha resources')
  }finally{await browser.close()}

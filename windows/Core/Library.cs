@@ -29,6 +29,33 @@ internal sealed class Library(string root)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return "";
     }
+    // System.Text.Json sends byte arrays as base64, matching the Mac host.
+    Dictionary<string, byte[]> Logos()
+    {
+        var images = new Dictionary<string, byte[]>();
+        long remaining = 2 * 1024 * 1024;
+        try
+        {
+            var folder = new DirectoryInfo(PathOf("logos"));
+            if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return images;
+            foreach (var file in folder.EnumerateFiles("*.svg").OrderBy(f => f.Name, StringComparer.Ordinal))
+            {
+                if (images.Count >= 64) break;
+                try
+                {
+                    if (file.Attributes.HasFlag(FileAttributes.ReparsePoint) || file.Length is <= 0 or > 262144
+                        || file.Length > remaining) continue;
+                    byte[] data = File.ReadAllBytes(file.FullName);
+                    if (data.Length != file.Length) continue;
+                    images[Path.GetFileNameWithoutExtension(file.Name)] = data;
+                    remaining -= data.Length;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return images;
+    }
     static List<string> Factory()
     {
         var presets = new List<string>();
@@ -55,7 +82,7 @@ internal sealed class Library(string root)
     {
         switch (action)
         {
-            case "init": return new { factory = Factory(), local = Read("library.json"), favorites = Favorites(), customLabels = Labels() };
+            case "init": return new { factory = Factory(), local = Read("library.json"), favorites = Favorites(), customLabels = Labels(), customLogos = Logos() };
             case "favorites":
                 Favorites(args.GetProperty("keys").Deserialize<string[]>() ?? throw Invalid());
                 return true;

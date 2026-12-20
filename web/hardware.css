@@ -349,3 +349,17 @@
  background:linear-gradient(#34312f,#161513 17%,#201f1e 80%,#100e0d);
  box-shadow:inset 0 1px #ffffff26,0 3px 5px #000b
 }
+
+/* Keep each grille's anchor and panel alignment. Artwork supplies its own outline. */
+.grille .badge.local-logo,.speaker .cloth span.local-logo{
+ display:grid;place-items:center;width:auto;padding:0;border:0;background:none;
+ box-shadow:none;transform:none;pointer-events:none
+}
+.speaker .cloth span.local-logo:before{display:none}
+.local-logo img{
+ display:block;width:auto;height:1em;max-width:32cqw;object-fit:contain;
+ filter:drop-shadow(0 .12cqw .04cqw #0009) drop-shadow(0 .26cqw .24cqw #0009)
+}
+.grille .local-logo img{max-width:29cqw}
+:is(.dc30,.terra,.subway,.ivory,.stealth,.rectifier) .grille .local-logo img{height:1.55em}
+:is(.cab1,.cab6,.cab10,.cab12) .cloth .local-logo img{height:1.45em}

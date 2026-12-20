@@ -70,21 +70,38 @@ function render(){
   hero=pedal(s)+`<div class="choices">${options.length>1?options.map((id,i)=>button('fx'+i,effects[s][id][0],effects[s][id][0],group(s)['@asset']===id?'active':'')).join(''):''}</div>`
  }
  $('main').innerHTML=`<div class="picker">${picker}</div><div class="stage">${hero}</div>`
- if(customLabels&&(s===2||s===3)){
+ if((customLabels||logos.size)&&(s===2||s===3)){
   const name=cabs[cab()][0]
-  setBadge('.grille .badge',customLabels.amp?.[a.id])
-  setBadge('.cloth span',customLabels.cabinet?.[name]??customLabels.cabinet?.[name.replace('×','x')])
+  setBadge('.grille .badge',a.id,customLabels?.amp?.[a.id])
+  setBadge('.cloth span',name,customLabels?.cabinet?.[name]??customLabels?.cabinet?.[name.replace('×','x')])
  }
  if(s===5)updateDelay()
  if(s===6)updateReverb()
 }
 // Optional local artwork only. Keep model names, presets and the AI catalog unchanged.
 let customLabels
-function setBadge(selector,value){
- if(typeof value!=='string'||!value.trim())return
+const logos=new Map()
+const logoKey=name=>name.trim().normalize('NFC').toLowerCase().replaceAll('×','x').replace(/[\\/:*?"<>|]/g,'-')
+function setBadge(selector,id,value){
  const badge=$(selector)
  if(!badge)return
- badge.textContent=value.trim()
+ const label=typeof value==='string'?value.trim():''
+ const src=logos.get(logoKey(id))||logos.get(logoKey(label))
+ if(src){
+  // Keep SVGs in an isolated image document. Never insert user markup into the editor.
+  const img=new Image()
+  img.alt=label||badge.textContent
+  img.draggable=false
+  img.onload=()=>{
+   if(!badge.isConnected||!img.naturalWidth||!img.naturalHeight)return
+   badge.style.removeProperty('font-size')
+   badge.classList.add('local-logo')
+   badge.replaceChildren(img)
+  }
+  img.src=src
+ }
+ if(!label)return
+ badge.textContent=label
  badge.style.whiteSpace='nowrap'
  // Shrink only oversized labels, keeping the original typeface and container-relative sizing.
  const width=badge.scrollWidth,limit=Math.min(badge.parentElement.clientWidth*.6,badge.clientWidth)
@@ -735,6 +752,9 @@ async function poll(){
 async function start(){
  const data=await native('init')
  try{customLabels=JSON.parse(data.customLabels||'null')}catch{customLabels=null}
+ for(const [name,bytes] of Object.entries(data.customLogos||{})){
+  if(typeof bytes==='string'&&bytes)logos.set(logoKey(name),'data:image/svg+xml;base64,'+bytes)
+ }
  for(const text of data.factory){try{factory.push(validate(JSON.parse(text)))}catch(e){console.warn(e)}}
  const installed=new Set(factory.map(p=>p.data.meta.name.toLowerCase()))
  for(const row of fallbackRows)if(!installed.has(row[0].toLowerCase()))factory.push(decodePreset(row))

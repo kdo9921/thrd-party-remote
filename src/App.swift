@@ -17,6 +17,26 @@ import UniformTypeIdentifiers
               info.isRegularFile == true, let size = info.fileSize, size <= 64 * 1024 else {return ""}
         return (try? String(contentsOf:url,encoding:.utf8)) ?? ""
     }
+    private func customLogos() -> [String:String] {
+        let dir = storage.appendingPathComponent("logos", isDirectory:true)
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        guard let folder = try? dir.resourceValues(forKeys:[.isDirectoryKey, .isSymbolicLinkKey]),
+              folder.isDirectory == true, folder.isSymbolicLink == false,
+              let files = try? FileManager.default.contentsOfDirectory(at:dir, includingPropertiesForKeys:Array(keys),
+                  options:.skipsHiddenFiles) else {return [:]}
+        var images = [String:String](), remaining = 2 * 1024 * 1024
+        for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+            where file.pathExtension.lowercased() == "svg" {
+            if images.count >= 64 {break}
+            guard let info = try? file.resourceValues(forKeys:keys),
+                  info.isRegularFile == true, info.isSymbolicLink == false,
+                  let size = info.fileSize, (1...262144).contains(size), size <= remaining,
+                  let data = try? Data(contentsOf:file), data.count == size else {continue}
+            images[file.deletingPathExtension().lastPathComponent] = data.base64EncodedString()
+            remaining -= size
+        }
+        return images
+    }
     static func main() {
         let app = NSApplication.shared
         let studio = Studio()
@@ -131,7 +151,8 @@ import UniformTypeIdentifiers
                 let factory=files.filter{$0.pathExtension=="thrl6p"}.sorted{$0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending}.compactMap{try? String(contentsOf:$0,encoding:.utf8)}
                 let local=FileManager.default.fileExists(atPath:file.path) ? try String(contentsOf:file,encoding:.utf8) : "[]"
                 let favorites=UserDefaults.standard.stringArray(forKey:"favoritePresets") ?? []
-                reply(["factory":factory,"local":local,"favorites":favorites,"customLabels":customLabels()],nil)
+                reply(["factory":factory,"local":local,"favorites":favorites,"customLabels":customLabels(),
+                       "customLogos":customLogos()],nil)
             }catch{reply(nil,error.localizedDescription)}
         case "favorites":
             guard let keys=args["keys"] as? [String] else {reply(nil,localized("즐겨찾기 저장 오류","Could not save favorites."));return}
