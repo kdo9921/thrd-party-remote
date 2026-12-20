@@ -200,10 +200,15 @@ dialog.library{width:min(960px,95vw)}
 .library .list button{margin:0}
 .presetRow{display:flex;margin-bottom:4px}
 .presetRow .pick{flex:1;min-width:0;border-radius:6px 0 0 6px}
-.library .list .star{width:42px;flex-shrink:0;border-left:0;border-radius:0 6px 6px 0;justify-content:center;padding:0;color:#89898b}
+.library .list .star,.library .list .removePreset{width:42px;flex-shrink:0;border-left:0;border-radius:0 6px 6px 0;justify-content:center;padding:0;color:#89898b}
 .library .list .star:hover,.library .list .star[aria-pressed=true]{color:var(--orange)}
 .star[aria-pressed=true] svg,.tabs .active svg{fill:currentColor}
-.presetRow .active+.star{background:#34291f;border-color:#d88844}
+.library .list .star:not(:last-child){border-radius:0}
+.presetRow .active~button{background:#34291f;border-color:#d88844}
+.library .list .removePreset:hover,.library .list .removePreset:focus-visible{color:#ff988d;background:#452927}
+.actions .destructive{background:#a33b35;color:white;font-weight:600}
+.actions .destructive:hover:not(:disabled){background:#c64740}
+.library [role=alert]{color:#ff988d}
 .library .list button small{width:auto}
 .effectStatus{display:flex;gap:3px;flex-shrink:0}
 .effectStatus i{display:grid;place-items:center;width:32px;height:18px;border-radius:4px;background:#252527;color:#939397;font:650 9px/1 -apple-system,BlinkMacSystemFont,sans-serif}

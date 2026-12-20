@@ -16,7 +16,7 @@ const korean=locale==='ko-KR'
  window.outputWrites=[]
  window.webkit={messageHandlers:{studio:{postMessage:async arg=>{
  switch(arg.action){
- case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
+ case 'init':return {factory:location.hash==='#no-yamaha'?[]:factory,local:sessionStorage.library||'[]',favorites:JSON.parse(sessionStorage.favorites||'[]')}
  case 'favorites':sessionStorage.favorites=JSON.stringify(arg.keys);return true
  case 'outputs':return {...window.levels}
  case 'setOutput':{
@@ -28,7 +28,14 @@ const korean=locale==='ko-KR'
  case 'dirty':return true;case 'status':return window.disconnected?'offline':window.linked?'ready':'detected'
  case 'export':window.exported=arg.data;return true
  case 'open':return window.exported
- case 'save':window.saved=arg.data;return true
+ case 'save':
+  if(window.failSave)throw Error('Library write failed')
+  sessionStorage.library=window.saved=arg.data
+  if(arg.removeFavorite){
+   const keys=JSON.parse(sessionStorage.favorites||'[]')
+   sessionStorage.favorites=JSON.stringify(keys.filter(key=>key!==arg.removeFavorite))
+  }
+  return true
  case 'memories':
   return window.memories??=Array.from({length:5},(_,i)=>({...fields(decodePreset(fallbackRows[i])),name:'Memory '+(i+1)}))
  case 'assign':
@@ -294,6 +301,48 @@ const korean=locale==='ko-KR'
  assert.equal(await page.evaluate(()=>adjusted['GuitarProc.Thresh']),-38.1)
  await page.keyboard.press('Shift+ArrowUp')
  assert.equal(await page.evaluate(()=>adjusted['GuitarProc.Thresh']),-38.09)
+ // Deletion only affects the selected local entry, even in a filtered list.
+ const special='Bright <A> & "B"'
+ await click('save');await page.fill('dialog input',special);await click('store')
+ const beforeDelete=await page.evaluate(()=>json([tone,origin,other,undo,redo,side,selectedSlot,window.adjustCount,window.writes]))
+ await click('presets')
+ await page.click('[data-act=local0]+.star')
+ await page.click('[data-act=local1]+.star')
+ for(const tab of [0,1,2,4]){
+  await click('tab'+tab)
+  assert.equal(await page.locator('.removePreset').count(),0)
+ }
+ await click('tab3')
+ await page.fill('.search input','테스트')
+ assert.equal(await page.locator('.removePreset').count(),1)
+ await click('delete1')
+ await click('cancelDelete')
+ assert.equal(await page.locator('.search input').inputValue(),'테스트')
+ assert.ok(await page.evaluate(()=>local.length===2&&favorites.size===2))
+ await click('delete1')
+ await page.evaluate(()=>window.failSave=true)
+ await click('confirmDelete')
+ await page.waitForSelector('[role=alert]:visible')
+ assert.ok(await page.evaluate(()=>json(local)===saved&&local.length===2&&favorites.size===2))
+ await page.evaluate(()=>window.failSave=false)
+ await click('confirmDelete')
+ assert.deepEqual(await page.locator('.list .pick b').allTextContents(),[special])
+ assert.equal(await page.locator('[data-act=tab3] small').textContent(),'1')
+ assert.equal(await page.locator('[data-act=tab4] small').textContent(),'1')
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.favorites)),['local:'+special])
+ await click('delete0')
+ assert.equal(await page.locator('[data-act=confirmDelete]').textContent(),korean?'삭제':'Delete')
+ assert.ok((await page.locator('#delete-question').textContent()).includes(special))
+ await page.keyboard.press('Escape')
+ assert.equal(await page.locator('.list .pick').count(),1)
+ await click('delete0');await click('confirmDelete')
+ assert.ok(await page.evaluate(()=>modal.open&&!local.length&&!favorites.size&&saved==='[]'&&$('.list p').textContent===ui.emptyUser))
+ assert.equal(await page.evaluate(()=>json([tone,origin,other,undo,redo,side,selectedSlot,window.adjustCount,window.writes])),beforeDelete)
+ await click('close')
+ await page.reload()
+ await page.waitForSelector('.device .found')
+ assert.ok(await page.evaluate(()=>!local.length&&!favorites.size))
+ console.log('PASS',locale,'local deletion, cancel, failed write, favorites cleanup, unchanged tone and memory, reload')
  // Startup with no Yamaha resources must still connect directly.
  await page.goto('about:blank')
  await page.goto('file://'+process.cwd()+'/web/index.html#no-yamaha')

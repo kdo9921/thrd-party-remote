@@ -136,6 +136,11 @@ import UniformTypeIdentifiers
                 guard let json=args["data"] as? String else {throw LinkError.invalid}
                 try FileManager.default.createDirectory(at:storage,withIntermediateDirectories:true)
                 try json.write(to:file,atomically:true,encoding:.utf8)
+                // Remove the star only after the updated library is safely on disk.
+                if let key=args["removeFavorite"] as? String, key.hasPrefix("local:"),
+                   let keys=UserDefaults.standard.stringArray(forKey:"favoritePresets"), keys.contains(key) {
+                    UserDefaults.standard.set(keys.filter{$0 != key},forKey:"favoritePresets")
+                }
                 reply(true,nil)
             }catch{reply(nil,error.localizedDescription)}
         case "read","adjust","status","memories","recall","assign","outputs","setOutput":

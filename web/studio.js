@@ -212,6 +212,44 @@ function presetEffects(p){
  const html=states.map(({label,on,title})=>`<i class="${on?'on':''}" title="${title}">${label}</i>`).join('')
  return {html:'<em class="effectStatus">'+html+'</em>',summary:states.map(s=>s.title).join(', ')}
 }
+const trashIcon=svg('<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',17)
+function confirmDelete(p,onDeleted){
+ const name=p.data.meta.name,key=favoriteKey('local',p)
+ const prompt=document.createElement('dialog')
+ prompt.setAttribute('aria-labelledby','delete-title')
+ prompt.setAttribute('aria-describedby','delete-question')
+ prompt.innerHTML=`<h2 id="delete-title">${ui.deleteTitle}</h2>
+  <p id="delete-question">${ui.deleteQuestion(esc(name))}<br><small>${ui.deleteNote}</small></p>
+  <p role="alert" hidden></p>
+  <div class="actions">${button('cancelDelete',ui.cancel,ui.cancel)}${button('confirmDelete',ui.deleteAction,ui.deleteAction,'destructive')}</div>`
+ modal.append(prompt)
+ prompt.onclose=()=>prompt.remove()
+ prompt.oncancel=e=>{if(savingFavorites)e.preventDefault()}
+ prompt.onclick=async e=>{
+  e.stopPropagation()
+  const btn=e.target.closest('button')
+  if(!btn||savingFavorites)return
+  if(btn.dataset.act==='cancelDelete')return prompt.close()
+  const next=local.filter(item=>item!==p)
+  savingFavorites=true
+  btn.disabled=true
+  try{
+   await native('save',{data:json(next),removeFavorite:key})
+  }catch{
+   const alert=prompt.querySelector('[role=alert]')
+   alert.textContent=ui.deleteFailed
+   alert.hidden=false
+   btn.disabled=false
+   return
+  }finally{savingFavorites=false}
+  local=next
+  favorites.delete(key)
+  prompt.close()
+  onDeleted()
+  highlight()
+ }
+ prompt.showModal()
+}
 function library(tab=currentTab){
  const sections=banksOfPresets()
  browseFilter=tab===currentTab?activeFilter:allPresets
@@ -244,7 +282,8 @@ function library(tab=currentTab){
     const fx=presetEffects(p)
     const preset=button(id+i,esc(name)+' · '+a.channel+' · '+a.bank+' · '+cabinet+' · '+fx.summary,
      '<b>'+esc(name)+'</b>'+(note?'<span>'+esc(note)+'</span>':'')+'<small>'+cabinet+'</small>'+fx.html,'pick'+(json(p)===json(origin)?' active':''))
-    return '<div class="presetRow">'+preset+star+'</div>'
+    const remove=id==='local'?button('delete'+i,ui.deletePreset(esc(name)),trashIcon,'removePreset'):''
+    return '<div class="presetRow">'+preset+star+remove+'</div>'
    }).join('')
    return '<section>'+heading+buttons+'</section>'
   }).join('')||'<p>'+(banksOfPresets()[tab][2].length?ui.noResults:empty)+'</p>'
@@ -252,10 +291,25 @@ function library(tab=currentTab){
  }
  const listEl=$('.list')
  listEl.onclick=async e=>{
-  const star=e.target.closest('.star')
-  if(!star)return
+  const star=e.target.closest('.star'),remove=e.target.closest('.removePreset')
+  if(!star&&!remove)return
   e.stopPropagation()
   if(savingFavorites)return
+  if(remove){
+   const preset=local[Number(remove.dataset.act.slice('delete'.length))]
+   const scroll=listEl.scrollTop
+   return confirmDelete(preset,()=>{
+    $('.tabs .active small').textContent=local.length
+    $('.tabs button:last-child small').textContent=banksOfPresets().at(-1)[2].length
+    if(!presetGroups(tab,browseFilter).visible.length){
+     browseFilter=allPresets;input.value=''
+    }
+    if(!presetGroups(currentTab,activeFilter).visible.length)activeFilter=allPresets
+    filter({})
+    listEl.scrollTop=scroll
+    input.focus({preventScroll:true})
+   })
+  }
   const next=new Set(favorites),key=star.dataset.key
   if(next.has(key))next.delete(key)
   else next.add(key)
