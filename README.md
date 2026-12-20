@@ -1,40 +1,42 @@
 # THR'd Party Remote
 
-한국어 · [English](README.en.md)
+English · [한국어](README.ko.md)
 
-Yamaha THR-II 시리즈를 위한 비공식 macOS 에디터입니다.
+An unofficial macOS editor for Yamaha THR-II amps.
 
-THR Remote에서 프리셋을 고르는 게 불편해서 손보다가 다른 기능도 하나둘 고쳐 봤습니다.
+I wanted an easier way to pick presets in THR Remote. Along the way, I tweaked a few other things too.
 
-macOS에서 앱 언어가 한국어면 한국어로, 그 외에는 영어로 표시됩니다.
+The app follows your macOS language preferences. It opens in Korean when macOS selects Korean for the app and in English otherwise.
 
-## 주요 기능
+## Features
 
-- 앰프, 캐비넷, 이펙터 시각화
-- Yamaha, 아티스트, [커뮤니티 프리셋](https://docs.google.com/spreadsheets/d/1iCpzMCJel5KrscVNGrGS9esj6IM7rgZo2pEAmYHrj48/edit?gid=0#gid=0) 제공
-- 사용자 프리셋 및 즐겨찾기 관리
-- A/B 톤 비교
+- Visual controls for amps, cabinets and effects
+- Yamaha presets from your installed copy of THR Remote, plus artist and [community presets](https://docs.google.com/spreadsheets/d/1iCpzMCJel5KrscVNGrGS9esj6IM7rgZo2pEAmYHrj48/edit?gid=0#gid=0)
+- Personal presets and favorites
+- A/B tone comparison
 
-## 본체 음량
+## Output levels
 
-오른쪽 위 **GUITAR**는 기타 전체 음량을, **AUDIO**는 USB·AUX·Bluetooth 재생 음량을 조절합니다. 본체가 연결되면 노브를 위아래로 드래그하거나 선택 후 방향키로 조절하세요. 프리셋을 바꾸거나 AI 톤을 적용해도 이 두 값은 유지됩니다.
+**GUITAR** controls the overall guitar volume. **AUDIO** controls playback over USB, AUX and Bluetooth. With the amp connected, drag either knob in the upper right up or down, or select it and use the arrow keys. Both levels stay the same when you switch presets or apply an AI tone.
 
 ## AI Tone Designer
 
-상단 A/B 오른쪽의 ✨ 버튼에서 **Continue with ChatGPT**를 선택하고, 곡의 구간이나 원하는 분위기를 적어 보세요. 기타와 픽업을 함께 적으면 톤을 맞추는 데 도움이 됩니다. “고음만 조금 줄여 줘”처럼 추가로 요청할 수도 있습니다. **적용**을 누르면 현재 톤이 바뀝니다. 이전 설정으로 돌아가려면 **실행 취소**(⌘Z)를 누르세요.
+Click ✨ next to A/B and select **Continue with ChatGPT**. Describe a section of a song or the sound you want. Mention your guitar and pickup to help tailor the tone. You can refine it with a follow-up like “Roll off a little treble.”
 
-이 기능은 [ChatGPT 플랜 사용 권한](https://developers.openai.com/siwc/token-sharing-open-source)이 있는 계정에서 선택적으로 사용할 수 있습니다. 생성할 때 입력한 내용과 톤 설정을 OpenAI에 보내며, 인증 정보는 Mac 키체인에 보관합니다.
+Click **Apply** to change the current tone. Use **Undo** (⌘Z) to go back.
 
-## 지원 환경
+This optional feature requires [access to your ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Generating a tone sends your input and tone settings to OpenAI. The app stores your sign-in credentials in the macOS Keychain.
+
+## Compatibility
 
 - macOS
-- Yamaha THR30II Wireless (테스트 완료)
-- 기타 THR-II 시리즈도 호환될 것으로 예상하며, 확인 후 지원 목록에 추가할 예정입니다.
+- Tested with the Yamaha THR30II Wireless
+- Other THR-II models are expected to work. They’ll be added to the list once tested.
 
-## 개발
+## Development
 
-이 프로젝트는 OpenAI Codex를 활용하여 개발했습니다.
+Built with the help of OpenAI Codex.
 
 ## Disclaimer
 
-본 프로젝트는 Yamaha Corporation과 제휴 관계가 없는 독립적인 비공식 프로젝트입니다. 언급된 모든 상표와 제품명의 권리는 각 소유자에게 있습니다.
+This is an independent, unofficial project with no affiliation with Yamaha Corporation. All trademarks and product names belong to their respective owners.
