@@ -110,7 +110,15 @@ const korean=locale==='ko-KR'
   await material.decode()
  })
  await shot('Preview')
- await click('amps');await shot('Models');await click('model0');await shot('Clean')
+ await click('amps')
+ assert.ok(await page.evaluate(()=>{
+  const choices=all('.models button')
+  return choices.length===24&&choices.every((b,i)=>b.textContent===amps[i].channel&&
+   b.getAttribute('aria-label')===amps[i].bank+' '+amps[i].channel&&b.dataset.act==='model'+i)&&
+   all('.models .active').length===1&&$('.models .active').dataset.act==='model'+amp().index&&
+   !!$('.models .active svg')
+ }))
+ await shot('Models');await click('model0');await shot('Clean')
  await click('page5');await shot('Echo')
  const ampSnapshot=await page.evaluate(()=>({tone:json(tone),writes:window.adjustCount}))
  await click('page3');await shot('Cab')

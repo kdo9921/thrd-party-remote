@@ -546,7 +546,17 @@ const actions={
  copy:()=>{other=copy(tone);highlight();toast(side?ui.copiedToA:ui.copiedToB)},
  A:()=>swap(0),B:()=>swap(1),
  left:()=>cycle(-1),right:()=>cycle(1),
- amps:()=>show('Amp models',`<div class="models">${banks.map((b,j)=>'<section><h4>'+b+'</h4>'+amps.slice(j*8,j*8+8).map(a=>button('model'+a.index,a.channel,'<b>'+a.channel+'</b><small>'+a.badge+'</small>',a===amp()?'active':'')).join('')+'</section>').join('')}</div>`,'wide'),
+ amps:()=>{
+   const current=amp()
+   const columns=banks.map(bank=>{
+     const choices=amps.filter(a=>a.bank===bank).map(a=>{
+       const active=a===current
+       return button('model'+a.index,bank+' '+a.channel,a.channel+(active?icon('Check',15):''),active?'active':'')
+     }).join('')
+     return '<section><h4>'+bank+'</h4>'+choices+'</section>'
+   })
+   show(ui.chooseAmp,'<div class="models">'+columns.join('')+'</div>','amp-picker')
+ },
  cabs:()=>show('Cabinet','<div class="cablist">'+cabButtons()+'</div>'),
  usb:()=>show('THR30II Wireless','<p>'+esc(ready?ui.live:warning||ui.plugIn)+'</p><div class="actions">'+button('read',ui.readTone,ui.readTone,'primary')+'</div>'),
  read:()=>{if(pending())confirmBox(ui.discardEdits,ui.readAmp,read);else return read()}
