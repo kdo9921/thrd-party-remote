@@ -27,3 +27,9 @@ CachedTHRSymbolTable
 *.syx
 *.bin
 *.xlsx
+
+# Windows build output
+windows/**/bin/
+windows/**/obj/
+.vs/
+*.csproj.user

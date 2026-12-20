@@ -1,6 +1,8 @@
 'use strict'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
-const native=(action,params={})=>window.webkit.messageHandlers.studio.postMessage({action,...params})
+const postToHost=window.thrPost||((message)=>window.webkit.messageHandlers.studio.postMessage(message))
+const native=(action,params={})=>postToHost({action,...params})
+const shortcut=e=>window.thrWindows?e.ctrlKey:e.metaKey
 const copy=o=>JSON.parse(JSON.stringify(o)),json=JSON.stringify
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const svg=(body,size=18,box='0 0 24 24')=>'<svg viewBox="'+box+'" width="'+size+'" height="'+size+'" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">'+body+'</svg>'
@@ -690,14 +692,14 @@ document.onkeydown=e=>{
  if(e.key==='Shift'&&!e.repeat&&!modal.open)showPrecision(true)
  if(working){
   if(['Tab','Enter',' '].includes(e.key)||e.key.startsWith('Arrow')||
-     (e.metaKey&&['s','z','o'].includes(e.key.toLowerCase()))){
+     (shortcut(e)&&['s','z','o'].includes(e.key.toLowerCase()))){
    e.preventDefault()
    if(e.key!=='Tab')showProgress()
   }
   return
  }
  if(modal.open||drag)return
- if(e.metaKey&&['s','z','o'].includes(e.key.toLowerCase())){
+ if(shortcut(e)&&['s','z','o'].includes(e.key.toLowerCase())){
   e.preventDefault();dispatch(e.key.toLowerCase()==='z'?e.shiftKey?'redo':'undo':e.key.toLowerCase()==='o'?'open':'save');return
  }
  const d=e.target.closest('.dial')

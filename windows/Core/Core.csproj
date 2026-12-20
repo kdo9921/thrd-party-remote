@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ThrRemote.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ThrRemote" />
+    <InternalsVisibleTo Include="Tests" />
+  </ItemGroup>
+</Project>

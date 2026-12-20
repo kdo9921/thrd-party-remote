@@ -1,3 +1,4 @@
+const windows=process.env.THR_TEST_WINDOWS==='1'
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
@@ -50,7 +51,8 @@ const korean=locale==='ko-KR'
     }
    }}}}
   })
-  await page.goto(pathToFileURL(process.cwd()+'/web/index.html').href)
+  await page.goto(windows?await require('./windows.cjs')(page):pathToFileURL(process.cwd()+'/web/index.html').href)
+  if(windows)assert.ok(await page.evaluate(()=>window.thrWindows))
   const click=a=>page.click('[data-act="'+a+'"]')
   const send=async (prompt,result)=>{
    await page.evaluate(r=>window.result=r,result)

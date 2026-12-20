@@ -160,7 +160,7 @@ const designer=(()=>{
    }
   }
   el.onkeydown=e=>{
-   if(e.metaKey&&e.key==='Enter'&&!e.isComposing){e.preventDefault();$('[data-act=aiGenerate]')?.click()}
+   if(shortcut(e)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();$('[data-act=aiGenerate]')?.click()}
   }
   const picker=$('#ai-account')
   if(picker)picker.onchange=()=>action('Select',Number(picker.value))

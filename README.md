@@ -2,13 +2,13 @@
 
 English · [한국어](README.ko.md)
 
-An unofficial macOS editor for Yamaha THR-II amps.
+An unofficial editor for Yamaha THR-II amps on macOS and [Windows (preview)](windows/README.md).
 
 I wanted an easier way to pick presets in THR Remote. Along the way, I tweaked a few other things too.
 
 ![Modern Lead amp controls with the High Gain 800 preset](docs/screenshots/amp-en.jpg)
 
-The app follows your macOS language preferences. It opens in Korean when macOS selects Korean for the app and in English otherwise.
+The app follows your system language and opens in Korean or English.
 
 ## Features
 
@@ -40,16 +40,16 @@ The app follows your macOS language preferences. It opens in Korean when macOS s
 
 Click ✨ next to A/B and select **Continue with ChatGPT**. Describe a section of a song or the sound you want. Mention your guitar and pickup to help tailor the tone. You can refine it with a follow-up like “Roll off a little treble.”
 
-Click **Apply** to change the current tone. Use **Undo** (⌘Z) to go back.
+Click **Apply** to change the current tone. Use **Undo** (⌘Z on Mac, Ctrl+Z on Windows) to go back.
 
 ![Requesting a warm clean tone with tape echo for a neck single-coil pickup](docs/screenshots/designer-en.png)
 
-This optional feature requires [access to your ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Generating a tone sends your input and tone settings to OpenAI. The app stores your sign-in credentials in the macOS Keychain.
+This optional feature requires [access to your ChatGPT plan](https://developers.openai.com/siwc/token-sharing-open-source). Generating a tone sends your input and tone settings to OpenAI. The app stores your sign-in credentials in the macOS Keychain or encrypted with Windows DPAPI.
 
 ## Compatibility
 
-- macOS
-- Tested with the Yamaha THR30II Wireless
+- macOS, tested with the Yamaha THR30II Wireless
+- Windows x64 preview, hardware testing pending
 - Other THR-II models are expected to work. They’ll be added to the list once tested.
 
 ## Development

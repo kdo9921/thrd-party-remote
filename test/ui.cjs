@@ -1,3 +1,4 @@
+const windows=process.env.THR_TEST_WINDOWS==='1'
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright')
 const dir='/Applications/THR Remote.app/Contents/Resources/'
 const factory=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.thrl6p')).map(f=>fs.readFileSync(dir+f,'utf8')):[]
@@ -66,7 +67,9 @@ const korean=locale==='ko-KR'
  default:throw Error(arg.action)
  }
  }}}}},factory)
- await page.goto('file://'+process.cwd()+'/web/index.html')
+ const url=windows?await require('./windows.cjs')(page):require('node:url').pathToFileURL(process.cwd()+'/web/index.html').href
+ await page.goto(url)
+ if(windows)assert.ok(await page.evaluate(()=>window.thrWindows&&ui.saveNote.includes('PC')))
  const click=a=>page.click('[data-act="'+a+'"]')
  const shot=async name=>{await page.mouse.move(0,0);await page.waitForTimeout(250);await page.screenshot({path:'build/'+name+'.png'})}
  await page.waitForSelector('.dial')
@@ -148,7 +151,7 @@ const korean=locale==='ko-KR'
  await page.mouse.click(otherCab.x+12,otherCab.y+12)
  assert.ok(await page.isVisible('#applying.show span'))
  await page.mouse.click(otherCab.x+12,otherCab.y+12)
- await page.keyboard.press('Meta+z')
+ await page.keyboard.press(windows?'Control+z':'Meta+z')
  assert.equal(await page.locator('#applying').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)')
  await shot('Applying')
  await finish()
@@ -359,7 +362,7 @@ const korean=locale==='ko-KR'
  console.log('PASS',locale,'local deletion, cancel, failed write, favorites cleanup, unchanged tone and memory, reload')
  // Startup with no Yamaha resources must still connect directly.
  await page.goto('about:blank')
- await page.goto('file://'+process.cwd()+'/web/index.html#no-yamaha')
+ await page.goto(url+'#no-yamaha')
  await page.waitForSelector('.device .found')
  assert.ok(await page.evaluate(()=>factory.length===41&&ready&&readback&&window.reads===1&&!window.adjusted))
  await page.evaluate(()=>{window.deviceTone={...fields(tone),name:'Hardware'};window.failAdjust=window.failRead=true})

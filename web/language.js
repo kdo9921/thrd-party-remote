@@ -1,8 +1,9 @@
 'use strict'
-// The native host resolves the macOS app language before any editor scripts run.
+// The native host resolves the app language before any editor scripts run.
 const language=/^ko(?:[-_]|$)/i.test(window.thrLanguage||navigator.language)?'ko':'en'
 document.documentElement.lang=language
 const ui=(()=>{
+ const computer=window.thrWindows?'PC':'Mac'
  const text=(ko,en)=>language==='ko'?ko:en
  return {
   applying:text('적용 중','Applying'),
@@ -98,16 +99,16 @@ const ui=(()=>{
   cancel:text('취소','Cancel'),
   checking:text('연결을 확인하고 있습니다.','Checking the connection.'),
   exported:text('THR Remote 프리셋 파일로 내보냈습니다.','Exported a THR Remote preset.'),
-  saveNote:text('이 Mac에 복사본을 저장합니다. 기기의 사용자 메모리는 유지됩니다.','Save a copy on this Mac. User memory on the amp will stay unchanged.'),
+  saveNote:text(`이 ${computer}에 복사본을 저장합니다. 기기의 사용자 메모리는 유지됩니다.`,`Save a copy on this ${computer}. User memory on the amp will stay unchanged.`),
   save:text('저장','Save'),
   deletePreset:name=>text(`“${name}” 삭제`,`Delete “${name}”`),
   deleteTitle:text('사용자 프리셋 삭제','Delete Preset'),
-  deleteQuestion:name=>text(`이 Mac에서 “${name}” 프리셋을 삭제할까요?`,`Delete “${name}” from this Mac?`),
+  deleteQuestion:name=>text(`이 ${computer}에서 “${name}” 프리셋을 삭제할까요?`,`Delete “${name}” from this ${computer}?`),
   deleteNote:text('현재 톤과 앰프의 사용자 메모리는 그대로 유지됩니다.','Your current tone and the amp’s user memory will stay unchanged.'),
   deleteFailed:text('삭제하지 못했습니다. 다시 시도해 주세요.','Could not delete this preset. Try again.'),
   deleteAction:text('삭제','Delete'),
   saved:text('내 프리셋에 저장했습니다.','Saved to My Presets.'),
-  replacePreset:text('Mac에 저장한 같은 이름의 프리셋을 교체할까요?','Replace the preset with this name on your Mac?'),
+  replacePreset:text(`${computer}에 저장한 같은 이름의 프리셋을 교체할까요?`,`Replace the preset with this name on your ${computer}?`),
   copiedToA:text('B → A 복사 완료','Copied B to A'),
   copiedToB:text('A → B 복사 완료','Copied A to B'),
   live:text('연결됨 · 편집한 설정이 바로 반영됩니다.','Connected · Changes apply to the amp immediately.'),
@@ -177,8 +178,8 @@ const ui=(()=>{
                            on?`Remove ${name} from favorites`:`Add ${name} to favorites`),
   assigned:slot=>text(`본체 ${slot}번에 저장했습니다.`,`Saved to User Memory ${slot}.`),
   overwriteMemory:(slot,previous,name)=>text(
-   `본체 <b>${slot}번</b>의 “${previous}”을<br>“${name}”으로 바꿀까요?<br><small>기존 톤은 Mac에 .thrl6p 파일로 백업합니다.</small>`,
-   `Replace “${previous}” in <b>User Memory ${slot}</b> with “${name}”?<br><small>The current tone in this slot will be backed up on your Mac as a .thrl6p file.</small>`)
+   `본체 <b>${slot}번</b>의 “${previous}”을<br>“${name}”으로 바꿀까요?<br><small>기존 톤은 ${computer}에 .thrl6p 파일로 백업합니다.</small>`,
+   `Replace “${previous}” in <b>User Memory ${slot}</b> with “${name}”?<br><small>The current tone in this slot will be backed up on your ${computer} as a .thrl6p file.</small>`)
  }
 })()
 document.querySelector('#applying span').textContent=ui.applying
