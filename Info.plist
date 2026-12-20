@@ -6,8 +6,8 @@
 <key>CFBundleIdentifier</key><string>local.mythr.studio</string>
 <key>CFBundleExecutable</key><string>THRdPartyRemote</string>
 <key>CFBundleIconFile</key><string>Studio</string>
-<key>CFBundleVersion</key><string>28</string>
-<key>CFBundleShortVersionString</key><string>0.10.0</string>
+<key>CFBundleVersion</key><string>29</string>
+<key>CFBundleShortVersionString</key><string>0.11.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSMIDIUsageDescription</key><string>Read and adjust tones on your THR30II amplifier.</string></dict></plist>
