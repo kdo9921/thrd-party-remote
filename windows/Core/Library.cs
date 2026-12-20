@@ -2,6 +2,23 @@ namespace ThrRemote;
 
 internal sealed class Library(string root)
 {
+    public const string AppName = "THR'd Party Remote";
+    public static string StorageDirectory(string parent)
+    {
+        string current = Path.Combine(parent, AppName);
+        string legacy = Path.Combine(parent, "My THR Remote");
+        if (!Directory.Exists(current) && Directory.Exists(legacy))
+        {
+            try { Directory.Move(legacy, current); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A previous WebView2 process may still have files open. Retry next launch.
+                if (!Directory.Exists(current)) return legacy;
+            }
+        }
+        return current;
+    }
+
     public string Root => root;
     string PathOf(string filename) => Path.Combine(root, filename);
     public static void Write(string path, byte[] data)

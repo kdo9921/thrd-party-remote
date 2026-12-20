@@ -23,6 +23,10 @@ test-results/
 *.thrtml6p
 library.json
 custom-labels.json
+logos/
+favorites.json
+accounts.dpapi
+Memory Backups/
 CachedTHRSymbolTable
 *.syx
 *.bin

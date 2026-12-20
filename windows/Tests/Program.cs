@@ -88,12 +88,29 @@ Console.WriteLine("PASS simulated handshake, read, status, outputs, stale previe
 var dir = Directory.CreateTempSubdirectory();
 try
 {
-    var lib = new Library(dir.FullName);
+    string current = Path.Combine(dir.FullName, "THR'd Party Remote");
+    string old = Path.Combine(dir.FullName, "My THR Remote");
+    Require(Library.StorageDirectory(dir.FullName) == current);
+    Directory.CreateDirectory(Path.Combine(old, "Memory Backups"));
+    File.WriteAllText(Path.Combine(old, "Memory Backups", "example.thrl6p"), "test");
+    File.WriteAllText(Path.Combine(old, "library.json"), "[]");
+    Require(Library.StorageDirectory(dir.FullName) == current && !Directory.Exists(old));
+    Require(File.ReadAllText(Path.Combine(current, "Memory Backups", "example.thrl6p")) == "test");
+    Require(Library.StorageDirectory(dir.FullName) == current);
+    Directory.CreateDirectory(old);
+    File.WriteAllText(Path.Combine(old, "library.json"), "other");
+    Require(Library.StorageDirectory(dir.FullName) == current);
+    Require(File.ReadAllText(Path.Combine(current, "library.json")) == "[]");
+    Require(File.ReadAllText(Path.Combine(old, "library.json")) == "other");
+    Console.WriteLine("PASS fresh storage, migration, repeat launch and separate libraries");
+
+    var testDir = dir.CreateSubdirectory("library");
+    var lib = new Library(testDir.FullName);
     lib.Handle("favorites", JsonSerializer.SerializeToElement(new {keys = new[]{"local:first", "factory:test"}}));
     lib.Handle("save", JsonSerializer.SerializeToElement(new {data="[]",removeFavorite="local:first"}));
     var initial = JsonSerializer.SerializeToElement(lib.Handle("init",default));
     Require(initial.GetProperty("local").GetString() == "[]" && initial.GetProperty("favorites").GetArrayLength() == 1);
-    var logos = dir.CreateSubdirectory("logos");
+    var logos = testDir.CreateSubdirectory("logos");
     byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray();
     File.WriteAllBytes(Path.Combine(logos.FullName, "demo.svg"), svg);
     File.WriteAllBytes(Path.Combine(logos.FullName, "large.svg"), new byte[262145]);
@@ -101,7 +118,7 @@ try
     var images = JsonSerializer.SerializeToElement(lib.Handle("init",default)).GetProperty("customLogos");
     Require(images.EnumerateObject().Count() == 1 && images.GetProperty("demo").GetBytesFromBase64().SequenceEqual(svg));
     lib.Backup(3, """{"schema":"L6Preset"}""");
-    Require(dir.GetFiles("*.thrl6p", SearchOption.AllDirectories).Length == 1);
+    Require(testDir.GetFiles("*.thrl6p", SearchOption.AllDirectories).Length == 1);
 }
 finally { dir.Delete(true); }
 

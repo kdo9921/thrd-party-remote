@@ -8,7 +8,7 @@ Use Windows 10 build 19041 or later on x64, with the Microsoft Edge WebView2 Run
 
 The editor also works offline. Connect one THR30II over USB and close other MIDI editors before testing. Start by checking that the current tone and output levels match the amp. Try the physical controls and a small edit before using USER MEMORY. The editor saves a backup of the selected slot before overwriting it.
 
-The library, favorites and memory backups live under `%LOCALAPPDATA%\My THR Remote`. Shortcuts include Ctrl+O, Ctrl+S, Ctrl+Z and Ctrl+Shift+Z.
+The library, favorites and memory backups live under `%LOCALAPPDATA%\THR'd Party Remote`. Shortcuts include Ctrl+O, Ctrl+S, Ctrl+Z and Ctrl+Shift+Z.
 
 ## Build from the repository root
 

@@ -7,10 +7,8 @@ import UniformTypeIdentifiers
     var view: WKWebView!
     private let io = DispatchQueue(label:"studio.device")
     private let appName = Bundle.main.object(forInfoDictionaryKey:"CFBundleName") as? String ?? ProcessInfo.processInfo.processName
-    // Keep existing user libraries, memory backups and window settings across the rename.
-    private var storage: URL {
-        FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("My THR Remote")
-    }
+    private let storage = StudioStorage.directory(
+        in: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0])
     private func customLabels() -> String {
         let url = storage.appendingPathComponent("custom-labels.json")
         guard let info = try? url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]),

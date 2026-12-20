@@ -12,7 +12,7 @@ namespace ThrRemote;
 
 internal sealed class Studio : Window
 {
-    const string Nameplate = "THR'd Party Remote";
+    const string Nameplate = Library.AppName;
     const string PageUrl = "https://studio.invalid/index.html";
     readonly WebView2 view = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(23, 23, 25) };
     readonly Device device = new(UsbMidi.Detected, () => new UsbMidi());
@@ -30,7 +30,7 @@ internal sealed class Studio : Window
     }
     Studio()
     {
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "My THR Remote");
+        string folder = Library.StorageDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         library = new Library(Directory.CreateDirectory(folder).FullName);
         chat = new Chat(folder);
         Title = Nameplate;
