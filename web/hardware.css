@@ -306,16 +306,17 @@
 .cab9{--grill:#938370;--weave:repeating-linear-gradient(#231d1899 0 2px,#ddd1b388 2px 3px,transparent 3px 5px),var(--basket);--rim:#c5a773}
 .cab10{--edge:#e4e1d7;--grill:#3d3c3d;--weave:var(--thread);--rim:#282626}
 .cabview :is(.cab8,.cab9,.cab10) .cloth{aspect-ratio:1.42}
+:is(.cab8,.cab10) .cloth{--panel-height:31%}
+.cab9 .cloth{--panel-height:24%}
 :is(.cab8,.cab9,.cab10) .cloth:before{
- content:'';position:absolute;inset:0 0 69%;z-index:1;background:var(--leather),#222;
+ content:'';position:absolute;inset:0 0 calc(100% - var(--panel-height));z-index:1;background:var(--leather),#222;
  background-blend-mode:overlay;border-bottom:.6cqw solid var(--rim);border-radius:1cqw 1cqw 0 0
 }
-.cab9 .cloth:before{bottom:76%}
 .cabview :is(.cab8,.cab9,.cab10) .cloth b{margin-top:37%;width:82%}
 .cab10 .cloth:before{background-color:#e1ded9}
-.cab8 .cloth span{top:16%;font-size:5.6cqw}
+.cab8 .cloth span{font-size:5.6cqw}
 .cab9 .cloth span{top:4%;font-size:9cqw}
-.cab10 .cloth span{font:700 4.5cqw Georgia;color:#ffefce;text-shadow:0 0 .4em orange;top:9%;border-color:#161616}
+.cab10 .cloth span{font:700 4.5cqw Georgia;color:#ffefce;text-shadow:0 0 .4em orange;border-color:#161616}
 .cab11{--rim:#7a7670;--grill:#292929;--weave:repeating-linear-gradient(#000a 0 2px,#ddd3 3px,transparent 4px 5px),repeating-linear-gradient(90deg,#0004 0 2px,transparent 2px 4cqw)}
 .cab11 .cloth span{left:4%;font:700 4.3cqw Helvetica;text-transform:uppercase;letter-spacing:.04em;transform:none}
 .cab12{--edge:#482c1f;--grill:#42332a}
@@ -326,15 +327,19 @@
 .cab15{background:repeating-linear-gradient(87deg,#ffffff0e 0 1px,#200e0124 2px 5px,transparent 6px 10px),linear-gradient(130deg,#4a2517,#ad7441,#5e2f1a)}
 .stack .cloth span{top:1.5cqw;font-size:5.3cqw}
 .stack .cab0 .cloth span{font-size:6.6cqw}
-/* Center the script on the visible leather, even when the footer hides the grille. */
-.stage:has(> .stack .cab9){container-type:size}
-.stack .cab9 .cloth span{
+.stack :is(.cab1,.cab6,.cab12,.cab8) .cloth span{font-size:3.3cqw}
+/* Center badges in the visible upper panel, excluding its bottom trim. */
+.stage:has(> .stack :is(.cab8,.cab9,.cab10)){container-type:size}
+.stack :is(.cab8,.cab9,.cab10) .cloth{
  /* 92% of the stage minus head, feet and padding, in units of the 98%-wide cloth. */
- --visible:calc(92cqh - (34.8cqw + 1.5cqw + 3cqw) / .98);
- top:min(12% - .3cqw,var(--visible) / 2);translate:0 -50%;
- font-size:min(5.3cqw,var(--visible) * .63)
+ --visible:calc(92cqh - (34.8cqw + 1.5cqw + 3cqw) / .98)
 }
-.stack :is(.cab1,.cab6,.cab10,.cab12,.cab8) .cloth span{font-size:3.3cqw}
+:is(.cab8,.cab10,.stack .cab9) .cloth span{
+ top:calc(min(var(--panel-height) - .6cqw,var(--visible,100%)) / 2);
+ translate:0 -50%
+}
+.stack .cab9 .cloth span{font-size:min(5.3cqw,var(--visible) * .63)}
+.stack .cab10 .cloth span{font-size:min(3.3cqw,var(--visible) * .4)}
 .stack .cab5 .cloth span:before{display:none}
 .stack .noCab{display:none}
 .stack:has(.noCab){top:15%}

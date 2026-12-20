@@ -568,14 +568,19 @@ const korean=locale==='ko-KR'
      if(c.cover!==b.cover||Math.abs(b.head.width/c.head.width-665/750)>.01||
         Math.abs(c.head.bottom-b.head.bottom)>1||Math.abs(c.panel.width-b.panel.width)>1)
        problems.push('Plexi finish or proportions')
-     group(3).SpkSimType=9
-     render()
-     const cloth=$('.stack .cab9 .cloth'),panel=getComputedStyle(cloth,'::before')
-     const panelHeight=parseFloat(panel.height)
-     const visibleHeight=Math.min(panelHeight,$('footer').getBoundingClientRect().top-cloth.getBoundingClientRect().top)
-     const script=cloth.querySelector('span').getBoundingClientRect()
-     if(Math.abs(script.top+script.height/2-cloth.getBoundingClientRect().top-visibleHeight/2)>1||script.bottom>$('footer').getBoundingClientRect().top)
-       problems.push('British Blues badge alignment')
+     function checkCabBadge(){
+       const cloth=$('.cloth'),panelHeight=parseFloat(getComputedStyle(cloth,'::before').height)
+       const top=cloth.getBoundingClientRect().top
+       const bottom=Math.min(top+panelHeight,$('footer').getBoundingClientRect().top)
+       const badge=cloth.querySelector('span').getBoundingClientRect()
+       if(Math.abs((badge.top+badge.bottom-top-bottom)/2)>1||badge.top<top||badge.bottom>bottom)
+         problems.push(pages[screen]+' '+title(3)+' badge alignment')
+     }
+     for(const i of [8,9,10]){
+       group(3).SpkSimType=i
+       render()
+       checkCabBadge()
+     }
      screen=3
      for(const a of amps){
        group(2)['@asset']=a.id
@@ -602,6 +607,7 @@ const korean=locale==='ko-KR'
        if(head.top<stage.top||box.bottom>stage.bottom||head.bottom>box.top||box.top-head.bottom>10||
           Math.abs(head.x+head.width/2-box.x-box.width/2)>1||!exposed($('.cabview .stack')))
          problems.push(name+' rig layout')
+       if(i===8||i===10)checkCabBadge()
        if(!$('.reference').textContent.includes(cabs[i][1]))problems.push(name+' reference')
        if(name!=='Bypass'&&cabinet.textContent.trim()!==name.split(' ').slice(0,-1).join(' '))problems.push(name+' cabinet badge')
        if(!cabinet||!exposed(cabinet)||all('.cabview .cloth b').length!==(parseInt(name.split(' ').pop())||0)
